@@ -685,11 +685,12 @@ styleFix.innerHTML = `
         animation: flashScreen 2s ease-out forwards;
     }
 
-    /* Tremor de Câmera Absoluto */
-    body.gojo-domain-active {
-        animation: gojoTremor 0.1s infinite alternate;
-        filter: contrast(120%) saturate(150%);
-    }
+    /* Tremor de Câmera Absoluto (aplicado no main/header para não deslocar a explosão) */
+body.gojo-domain-active main,
+body.gojo-domain-active header {
+    animation: gojoTremor 0.08s infinite alternate;
+    filter: contrast(125%) saturate(130%);
+}
 
     /* Keyframes */
     @keyframes moveRight {
@@ -732,7 +733,7 @@ let isGojoEnraged = false;
 let isGetoEnraged = false;
 
 // Volumes da música de fundo (único lugar onde esses valores são definidos)
-const VOLUME_MUSICA_NORMAL = 0.20;   // volume normal da música
+const VOLUME_MUSICA_NORMAL = 0.50;   // volume normal da música
 const VOLUME_MUSICA_ABAFADA = 0.002; // volume enquanto uma animação de código está rodando
 
 function abafarMusicaDeFundo() {
@@ -1009,7 +1010,7 @@ function activateMalevolentShrine() {
 // ATIVAÇÃO GOJO - VAZIO ROXO CINEMÁTICO (TEMA CLARO) - SINCRONIZADO
 // =========================================================================
 function activateHollowPurple() {
-    if (isSukunaEnraged || isGojoEnraged) return;
+    if (isSukunaEnraged || isGojoEnraged || isGetoEnraged) return;
     isGojoEnraged = true;
 
     // --- CONFIGURAÇÃO DE TEMPO ---
@@ -1027,10 +1028,10 @@ function activateHollowPurple() {
     document.body.setAttribute('data-theme', 'light');
     localStorage.setItem('theme', 'light');
     const themeToggleBtn = document.getElementById('theme-toggle');
-    if(themeToggleBtn) themeToggleBtn.textContent = '☀️';
+    if (themeToggleBtn) themeToggleBtn.textContent = '☀️';
 
-    if(greeting) greeting.textContent = "TÉCNICA IMAGINÁRIA:";
-    if(nameElement) nameElement.innerHTML = "Vazio <span>Roxo</span>";
+    if (greeting) greeting.textContent = "TÉCNICA IMAGINÁRIA:";
+    if (nameElement) nameElement.innerHTML = "Vazio <span>Roxo</span>";
 
     // --- EFEITO SONORO DO GOJO ---
     const gojoAudio = criarEfeito('gojo-purple.mp3', 1.0);
@@ -1039,7 +1040,7 @@ function activateHollowPurple() {
     
     abafarMusicaDeFundo();
 
-    // --- NOVO: CRIA OS SEIS OLHOS DO GOJO ABRINDO ---
+    // --- CRIA OS SEIS OLHOS DO GOJO ABRINDO ---
     const sixEyesOverlay = document.createElement('div');
     sixEyesOverlay.className = 'six-eyes-overlay';
     
@@ -1057,19 +1058,15 @@ function activateHollowPurple() {
                     <path d="M 10,55 Q 100,5 190,55 Q 100,98 10,55 Z" />
                 </clipPath>
             </defs>
-            <!-- Esclera (fundo do olho) -->
             <path d="M 10,55 Q 100,5 190,55 Q 100,98 10,55 Z" fill="#e6f7ff" />
-            <!-- Íris e Pupila com brilho -->
             <g clip-path="url(#eyeClip-${idSuffix})">
                 <g class="six-eye-iris">
                     <circle cx="100" cy="52" r="34" fill="url(#gojoIris-${idSuffix})" />
                     <circle cx="100" cy="52" r="11" fill="#e0faff" opacity="0.9" />
-                    <!-- Reflexos cristalinos -->
                     <circle cx="88" cy="40" r="6" fill="#ffffff" />
                     <circle cx="114" cy="62" r="3" fill="#ffffff" opacity="0.85" />
                 </g>
             </g>
-            <!-- Cílios brancos característicos do Gojo -->
             <path d="M 6,56 Q 100,0 194,56" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" />
             <path d="M 22,42 L 10,32 M 45,28 L 36,16 M 155,28 L 164,16 M 178,42 L 190,32" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
             <path d="M 18,58 Q 100,98 182,58" fill="none" stroke="#80dfff" stroke-width="2.5" stroke-linecap="round" />
@@ -1093,50 +1090,68 @@ function activateHollowPurple() {
 
     const elementsToRemove = [sixEyesOverlay, blueOrb, redOrb];
 
-    // 2. Momento do Impacto
+    // 2. Momento do Impacto (Explosão idêntica à do Geto)
     setTimeout(() => {
+        // Remove as esferas azul e vermelha no instante da fusão
+        blueOrb.remove();
+        redOrb.remove();
+
         document.body.classList.add('gojo-domain-active');
 
-        const purpleOrb = document.createElement('div');
-        purpleOrb.className = 'hollow-orb orb-purple';
-        purpleOrb.style.animationDuration = (tempoExplosao / 1000) + 's';
-        document.body.appendChild(purpleOrb);
-        elementsToRemove.push(purpleOrb);
+        // Clarão roxo/escuro de fundo
+        const flash = document.createElement('div');
+        flash.className = 'geto-blast-flash';
+        document.body.appendChild(flash);
+        elementsToRemove.push(flash);
 
-        const flashScreen = document.createElement('div');
-        flashScreen.className = 'purple-flash';
-        flashScreen.style.animationDuration = (tempoExplosao / 1000) + 's';
-        document.body.appendChild(flashScreen);
-        elementsToRemove.push(flashScreen);
+        // Núcleo da explosão roxa
+        const blast = document.createElement('div');
+        blast.className = 'geto-uzumaki-blast';
+        document.body.appendChild(blast);
+        elementsToRemove.push(blast);
 
-        for(let i = 0; i < 3; i++) {
+        // 3 Ondas de Choque em sequência
+        for (let s = 0; s < 3; s++) {
             setTimeout(() => {
+                if (!isGojoEnraged) return;
                 const shockwave = document.createElement('div');
-                shockwave.className = 'purple-shockwave';
-                shockwave.style.animationDuration = '1.5s'; 
+                shockwave.className = 'geto-shockwave';
                 document.body.appendChild(shockwave);
                 elementsToRemove.push(shockwave);
-            }, i * 200); 
+            }, s * 160);
         }
 
-        for (let i = 0; i < 40; i++) {
+        // Partículas Roxas e Negras estilhaçando pela tela
+        const isMobile = window.innerWidth <= 768;
+        const qtdParticulas = isMobile ? 40 : 70;
+        const maxRaio = Math.max(window.innerWidth, window.innerHeight) * 0.65;
+
+        for (let p = 0; p < qtdParticulas; p++) {
             const particle = document.createElement('div');
-            particle.className = 'purple-particle';
-            particle.style.animationDuration = '1.5s';
-            
-            const angle = Math.random() * Math.PI * 2;
-            const distance = Math.random() * 1000 + 400; 
-            const dx = Math.cos(angle) * distance + 'px';
-            const dy = Math.sin(angle) * distance + 'px';
-            
-            particle.style.setProperty('--dx', dx);
-            particle.style.setProperty('--dy', dy);
-            
+            particle.className = p % 3 === 0 
+                ? 'geto-explosion-particle dark-cursed' 
+                : 'geto-explosion-particle';
+
+            const size = Math.random() * 14 + 7;
+            particle.style.width = `${size}px`;
+            particle.style.height = `${size}px`;
+
+            const pAngle = Math.random() * Math.PI * 2;
+            const pDistance = Math.random() * maxRaio + 120;
+            const dx = Math.cos(pAngle) * pDistance;
+            const dy = Math.sin(pAngle) * pDistance;
+
+            const duration = (Math.random() * 0.5 + 0.85).toFixed(2) + 's';
+
+            particle.style.setProperty('--dx', `${dx}px`);
+            particle.style.setProperty('--dy', `${dy}px`);
+            particle.style.setProperty('--dur', duration);
+
             document.body.appendChild(particle);
             elementsToRemove.push(particle);
         }
 
-        // --- NOVO: FECHA OS OLHOS POUCO ANTES DA EXPLOSÃO ACABAR ---
+        // Fecha os Seis Olhos pouco antes da explosão acabar
         setTimeout(() => {
             sixEyesOverlay.classList.add('closing');
         }, Math.max(0, tempoExplosao - tempoFecharOlhos));
