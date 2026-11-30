@@ -936,7 +936,8 @@ function criarEfeito(arquivo, volume) {
 // --- AJUSTES DA BOCA ---
 const DURACAO_BOCA_MS = 4400;   // duração total da sequência da boca
 const BOCA_ABERTURA = 250;      // quanto cada mandíbula se afasta do centro quando abre
-const BOCA_ZOOM_FINAL = 3.9;    // quanto a boca se aproxima da tela antes de morder
+const BOCA_ZOOM_FINAL = 3.9;    // quanto a boca se aproxima da tela antes de morder (no PC)
+const BOCA_LARGURA_CELULAR = 1100; // em telas estreitas (celular em pé): quanta largura da boca cabe na tela no início. Maior = boca menor
 
 const styleBoca = document.createElement('style');
 styleBoca.textContent = `
@@ -1081,6 +1082,14 @@ function criarBocaSukuna() {
         { duration: T, fill: 'both' }
     );
 
+    // Adaptação ao tamanho da tela: no celular em pé o SVG é ampliado para cobrir a ALTURA e só
+    // o miolo da boca aparecia. Aqui encolhemos o começo para a boca caber na largura (ajuste < 1)
+    // e, no final, ampliamos o bastante para os dentes ainda "comerem" a tela inteira.
+    const larg = window.innerWidth, alt = window.innerHeight;
+    const k = Math.max(larg / 1600, alt / 1000);                           // ampliação que o navegador aplica ao SVG
+    const ajuste = Math.min(1, (larg / BOCA_LARGURA_CELULAR) / (k * 0.8)); // 1 no PC, menor que 1 no celular em pé
+    const zoomFinal = Math.max(BOCA_ZOOM_FINAL * ajuste, 3.4 / k);
+
     const zoom = s => `translate(800px,500px) scale(${s}) translate(-800px,-500px)`;
     const ling = (rot, sx, sy) => `translate(800px,1300px) rotate(${rot}deg) scale(${sx},${sy}) translate(-800px,-1300px)`;
     const aceleracao = 'cubic-bezier(.32,0,.67,0)';
@@ -1118,11 +1127,11 @@ function criarBocaSukuna() {
 
     // Aproximação (zoom): devagar no começo, acelera e para seco na mordida
     animar(q('.sk-mundo'), [
-        { t: 0, transform: zoom(0.72), easing: 'ease-out' },
-        { t: 900, transform: zoom(0.82), easing: 'ease-in-out' },
-        { t: 1700, transform: zoom(0.88), easing: aceleracao },
-        { t: 3050, transform: zoom(BOCA_ZOOM_FINAL), easing: 'ease-out' },
-        { t: T, transform: zoom(BOCA_ZOOM_FINAL + 0.5) }
+        { t: 0, transform: zoom(0.72 * ajuste), easing: 'ease-out' },
+        { t: 900, transform: zoom(0.82 * ajuste), easing: 'ease-in-out' },
+        { t: 1700, transform: zoom(0.88 * ajuste), easing: aceleracao },
+        { t: 3050, transform: zoom(zoomFinal), easing: 'ease-out' },
+        { t: T, transform: zoom(zoomFinal + 0.5) }
     ]);
 
     // Mandíbulas: abrem com "tranco", respiram, recuam e fecham esmagando
