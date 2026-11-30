@@ -2817,3 +2817,15 @@ body.geto-domain-active header {
         opacity: 0;
     }
 }
+
+/* Oculta o cursor de energia sobre o player de áudio */
+.cursor-dot.cursor-hidden,
+.cursor-trail.cursor-hidden {
+    opacity: 0 !important;
+    visibility: hidden !important;
+}
+
+/* Libera o cursor normal do Windows de forma estável no player */
+body.custom-cursor-active audio {
+    cursor: auto !important;
+}

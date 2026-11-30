@@ -115,6 +115,26 @@ const isTouchDevice = () => {
             (navigator.msMaxTouchPoints > 0));
 };
 
+// Atualiza a posição do cursor baseado no movimento do mouse
+window.addEventListener('mousemove', (e) => {
+    const overAudio = Boolean(e.target.closest('audio'));
+    cursorDot.classList.toggle('cursor-hidden', overAudio);
+    cursorTrail.classList.toggle('cursor-hidden', overAudio);
+
+    const posX = e.clientX;
+    const posY = e.clientY;
+
+    // O ponto central segue instantaneamente
+    cursorDot.style.left = `${posX}px`;
+    cursorDot.style.top = `${posY}px`;
+
+    // O rastro (trail) tem um leve delay controlado pelo CSS (transition)
+    setTimeout(() => {
+        cursorTrail.style.left = `${posX}px`;
+        cursorTrail.style.top = `${posY}px`;
+    }, 50);
+});
+
 // Se for touch, esconde o cursor customizado
 if (isTouchDevice()) {
     cursorDot.style.display = 'none';
@@ -794,6 +814,17 @@ secretBtn.addEventListener('click', () => {
     
     // Força o botão a aparecer sempre que abrir a caixinha
     verificarBotaoArteSecreta();
+});
+
+// 👇 COLE ESTE CÓDIGO LOGO ABAIXO 👇
+document.addEventListener('keydown', (e) => {
+    // Ignora se o usuário já estiver digitando em algum campo de texto
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+    if (e.key === '?') {
+        e.preventDefault(); // Evita que o "?" seja digitado dentro da caixa de senha ao abrir
+        secretBtn.click();
+    }
 });
 
 // FECHAR A ABA DO PACTO
