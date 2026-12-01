@@ -344,7 +344,7 @@ window.createSlash = function() {
         slash.style.boxShadow = '0 0 12px #ff0000, 0 0 25px #8b0000';
         slash.style.animationDuration = `${duration}ms`;
 
-        document.documentElement.appendChild(slash);
+        document.body.appendChild(slash);
         setTimeout(() => slash.remove(), duration);
     } else {
         // Cortes sutis de fundo no tema escuro normal
@@ -357,7 +357,7 @@ window.createSlash = function() {
         slash.style.boxShadow = '0 0 8px rgba(255, 255, 255, 0.3)';
         slash.style.animationDuration = `${duration}ms`;
 
-        document.documentElement.appendChild(slash);
+        document.body.appendChild(slash);
         setTimeout(() => slash.remove(), duration);
     }
 };
@@ -926,267 +926,6 @@ function criarEfeito(arquivo, volume) {
 }
 
 // =========================================================================
-// BOCA DO SUKUNA - ABERTURA DA EXPANSÃO DE DOMÍNIO
-// Uma boca gigante se abre (dentes enormes + língua), a língua balança, a boca
-// avança sobre a tela, "come" tudo, fecha e some.
-// Feita só com SVG + Web Animations API (nenhuma imagem externa).
-// É chamada dentro de activateMalevolentShrine().
-// =========================================================================
-
-// --- AJUSTES DA BOCA ---
-const DURACAO_BOCA_MS = 4400;   // duração total da sequência da boca
-const BOCA_ABERTURA = 250;      // quanto cada mandíbula se afasta do centro quando abre
-const BOCA_ZOOM_FINAL = 3.9;    // quanto a boca se aproxima da tela antes de morder (no PC)
-const BOCA_LARGURA_CELULAR = 1100; // em telas estreitas (celular em pé): quanta largura da boca cabe na tela no início. Maior = boca menor
-
-const styleBoca = document.createElement('style');
-styleBoca.textContent = `
-    .sk-boca { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 99990; pointer-events: none; overflow: hidden; }
-    .sk-boca > * { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
-    .sk-boca svg { display: block; width: 100%; height: 100%; }
-    .sk-fundo { background: radial-gradient(ellipse at center, #2b0000 0%, #060000 75%); opacity: 0; }
-    .sk-vinheta { background: radial-gradient(ellipse at center, rgba(0,0,0,0) 32%, rgba(0,0,0,.97) 84%); }
-    .sk-flash { background: radial-gradient(circle at center, #ffffff 0%, #ff2a2a 40%, #5a0000 100%); opacity: 0; }
-`;
-document.head.appendChild(styleBoca);
-
-// Altura da linha da gengiva (mandíbula de cima). Nas pontas ela desce para o centro = cantos da boca.
-const gengivaY = x => 290 + 140 * Math.pow((x - 800) / 900, 2);
-
-// Gerador de números "aleatórios" fixo: a boca sai igual toda vez.
-function aleatorioFixo(semente) {
-    let s = semente;
-    return () => (s = (s * 16807) % 2147483647) / 2147483647;
-}
-
-// Uma fileira de dentes (coordenadas da mandíbula de cima; a de baixo é espelhada depois).
-// d = distância do centro: 0 = incisivos, 2 = presas enormes, depois vão diminuindo.
-function fileiraDeDentes(qtd, comprimentos, larguras, rnd) {
-    const meio = (qtd - 1) / 2;
-    const pontas = [];
-    let svg = '';
-    for (let i = 0; i < qtd; i++) {
-        const d = Math.floor(Math.abs(i - meio));
-        const x = 800 + (i - meio) * 100;
-        const w = larguras[d] * (0.94 + rnd() * 0.12);
-        const yBase = gengivaY(x) - 24;                                   // raiz escondida sob a gengiva
-        const yPonta = gengivaY(x) + comprimentos[d] * (0.92 + rnd() * 0.16);
-        const tx = x + ((800 - x) / 900) * 22 + (rnd() - 0.5) * 14;       // pontas levemente viradas para dentro
-        const h = yPonta - yBase, l = x - w / 2, r = x + w / 2;
-        svg += `<path d="M${l},${yBase} C${l + w * .04},${yBase + h * .5} ${tx - w * .16},${yBase + h * .82} ${tx},${yPonta} C${tx + w * .16},${yBase + h * .82} ${r - w * .04},${yBase + h * .5} ${r},${yBase}Z" fill="url(#skDente)" stroke="#2a0508" stroke-width="5" stroke-linejoin="round"/>`
-             + `<path d="M${l + w * .24},${yBase + h * .3} Q${l + w * .2},${yBase + h * .6} ${tx - w * .1},${yPonta - h * .12}" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="5" stroke-linecap="round"/>`;
-        pontas.push({ x: tx, y: yPonta });
-    }
-    return { svg, pontas };
-}
-
-function caminhoGengiva() {
-    let d = `M-500,-1600 L-500,${gengivaY(-500).toFixed(1)}`;
-    for (let x = -450; x <= 2100; x += 50) d += ` L${x},${gengivaY(x).toFixed(1)}`;
-    return d + ' L2100,-1600 Z';
-}
-
-function montarSvgBoca() {
-    const rnd = aleatorioFixo(48271);
-    const cima = fileiraDeDentes(18, [215, 232, 345, 255, 205, 165, 130, 105, 85], [118, 124, 152, 128, 114, 102, 94, 88, 82], rnd);
-    const baixo = fileiraDeDentes(17, [190, 205, 305, 225, 185, 150, 120, 98, 80], [116, 122, 148, 126, 112, 100, 92, 86, 80], rnd);
-    const gengiva = `<path d="${caminhoGengiva()}" fill="url(#skGengiva)" stroke="#b02632" stroke-width="6" stroke-linejoin="round"/>`;
-
-    // Baba escorrendo dos dentes de cima
-    const baba = [4, 6, 8, 9, 11, 13].map((i, k) => {
-        const p = cima.pontas[i], c = 90 + (k * 37) % 80;
-        return `<path d="M${p.x},${p.y} Q${p.x + 7},${p.y + c * .5} ${p.x},${p.y + c}" fill="none" stroke="rgba(255,225,225,.5)" stroke-width="4" stroke-linecap="round"/>`
-             + `<circle cx="${p.x}" cy="${p.y + c + 7}" r="8" fill="rgba(255,230,230,.55)"/>`;
-    }).join('');
-
-    // Língua: o "monte" fica atrás dos dentes de baixo; a "ponta" cai por cima deles
-    const dMonte = 'M380,1400 C410,950 440,780 530,610 C590,490 695,385 800,385 C905,385 1010,490 1070,610 C1160,780 1190,950 1220,1400Z';
-    const dPontaLinha = 'M650,640 C615,800 600,980 650,1090 C700,1185 900,1185 950,1090 C1000,980 985,800 950,640';
-    let papilas = '';
-    for (let j = 0; j < 60; j++) {
-        papilas += `<circle cx="${(560 + rnd() * 480).toFixed(0)}" cy="${(450 + rnd() * 700).toFixed(0)}" r="${(4 + rnd() * 7).toFixed(1)}" fill="rgba(255,170,185,.25)"/>`;
-    }
-
-    return `
-<svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="skDente" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#5a0b10"/><stop offset=".22" stop-color="#d9c7a3"/>
-      <stop offset=".6" stop-color="#f4ead2"/><stop offset="1" stop-color="#fffaf0"/>
-    </linearGradient>
-    <linearGradient id="skGengiva" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#000"/><stop offset=".5" stop-color="#180000"/>
-      <stop offset=".85" stop-color="#5c0810"/><stop offset="1" stop-color="#a01824"/>
-    </linearGradient>
-    <radialGradient id="skGarganta" cx=".5" cy=".5" r=".7">
-      <stop offset="0" stop-color="#000"/><stop offset=".55" stop-color="#120003"/><stop offset="1" stop-color="#4a0509"/>
-    </radialGradient>
-    <radialGradient id="skLingua" cx=".5" cy=".22" r=".85">
-      <stop offset="0" stop-color="#e8566e"/><stop offset=".3" stop-color="#c52641"/>
-      <stop offset=".65" stop-color="#7c0f25"/><stop offset="1" stop-color="#2e020c"/>
-    </radialGradient>
-    <linearGradient id="skPonta" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#b01f3a" stop-opacity="0"/><stop offset=".2" stop-color="#b01f3a"/>
-      <stop offset=".6" stop-color="#c52a46"/><stop offset="1" stop-color="#7a0e24"/>
-    </linearGradient>
-    <linearGradient id="skPontaLinha" gradientUnits="userSpaceOnUse" x1="0" y1="640" x2="0" y2="790">
-      <stop offset="0" stop-color="#3a030f" stop-opacity="0"/><stop offset="1" stop-color="#3a030f"/>
-    </linearGradient>
-    <clipPath id="skClipLingua"><path d="${dMonte}"/></clipPath>
-  </defs>
-
-  <g class="sk-mundo">
-    <rect x="-1200" y="-1200" width="4000" height="3400" fill="url(#skGarganta)"/>
-
-    <g class="sk-lingua-monte">
-      <path d="${dMonte}" fill="url(#skLingua)" stroke="#3a030f" stroke-width="6"/>
-      <g clip-path="url(#skClipLingua)">${papilas}</g>
-      <path d="M800,430 C796,650 804,900 800,1200" fill="none" stroke="#4a0612" stroke-width="7" stroke-linecap="round" opacity=".6"/>
-      <ellipse cx="800" cy="530" rx="170" ry="60" fill="rgba(255,255,255,.14)"/>
-    </g>
-
-    <g class="sk-inf"><g transform="translate(0,1000) scale(1,-1)">${baixo.svg}${gengiva}</g></g>
-
-    <g class="sk-lingua-ponta">
-      <path d="${dPontaLinha}Z" fill="url(#skPonta)"/>
-      <path d="${dPontaLinha}" fill="none" stroke="url(#skPontaLinha)" stroke-width="6" stroke-linecap="round"/>
-      <path d="M800,700 C797,850 803,1000 800,1130" fill="none" stroke="#4a0612" stroke-width="6" stroke-linecap="round" opacity=".7"/>
-      <path d="M715,760 C705,880 715,980 745,1060" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="12" stroke-linecap="round"/>
-    </g>
-
-    <g class="sk-sup">${cima.svg}${gengiva}${baba}</g>
-  </g>
-</svg>`;
-}
-
-// Monta a boca na tela e agenda toda a coreografia (tempos em milissegundos).
-// Devolve { encerrar } para remover tudo na hora, se precisar.
-function criarBocaSukuna() {
-    const T = DURACAO_BOCA_MS;
-    const ABRE = BOCA_ABERTURA;
-
-    const overlay = document.createElement('div');
-    overlay.className = 'sk-boca';
-    overlay.setAttribute('aria-hidden', 'true');
-    overlay.innerHTML = `
-        <div class="sk-fundo"></div>
-        <div class="sk-cena">${montarSvgBoca()}</div>
-        <div class="sk-vinheta"></div>
-        <div class="sk-flash"></div>`;
-    // Vai no <html> e não no <body>: durante o domínio o body tem transform e faria o 'fixed' medir a página inteira
-    document.documentElement.appendChild(overlay);
-
-    const q = sel => overlay.querySelector(sel);
-    const animar = (el, quadros) => el.animate(
-        quadros.map(({ t, ...css }) => ({ offset: t / T, ...css })),
-        { duration: T, fill: 'both' }
-    );
-
-    // Adaptação ao tamanho da tela: no celular em pé o SVG é ampliado para cobrir a ALTURA e só
-    // o miolo da boca aparecia. Aqui encolhemos o começo para a boca caber na largura (ajuste < 1)
-    // e, no final, ampliamos o bastante para os dentes ainda "comerem" a tela inteira.
-    const larg = window.innerWidth, alt = window.innerHeight;
-    const k = Math.max(larg / 1600, alt / 1000);                           // ampliação que o navegador aplica ao SVG
-    const ajuste = Math.min(1, (larg / BOCA_LARGURA_CELULAR) / (k * 0.8)); // 1 no PC, menor que 1 no celular em pé
-    const zoomFinal = Math.max(BOCA_ZOOM_FINAL * ajuste, 3.4 / k);
-
-    const zoom = s => `translate(800px,500px) scale(${s}) translate(-800px,-500px)`;
-    const ling = (rot, sx, sy) => `translate(800px,1300px) rotate(${rot}deg) scale(${sx},${sy}) translate(-800px,-1300px)`;
-    const aceleracao = 'cubic-bezier(.32,0,.67,0)';
-
-    // Linha do tempo:
-    //    0 -  900  a boca abre (mandíbulas se afastam, língua sobe)
-    //  900 - 1700  língua balança, baba escorre
-    // 1700 - 3050  a boca avança sobre a tela
-    // 2480 - 3030  língua recolhe e as mandíbulas fecham (a tela é "comida")
-    // 3450 - 4400  a boca some e a tela volta
-
-    // Escurece a tela atrás da boca
-    animar(q('.sk-fundo'), [
-        { t: 0, opacity: 0 }, { t: 450, opacity: 0.92 }, { t: 3000, opacity: 0.92 },
-        { t: 3070, opacity: 1 }, { t: 3550, opacity: 1 }, { t: T, opacity: 0 }
-    ]);
-
-    // Aparece rápido e dissolve no final
-    animar(q('.sk-cena'), [
-        { t: 0, opacity: 0 }, { t: 140, opacity: 1 }, { t: 3450, opacity: 1 }, { t: 4200, opacity: 0 }, { t: T, opacity: 0 }
-    ]);
-
-    // Tremor de câmera: cresce na aproximação, explode na mordida e acalma
-    const IMPACTO = 3030; // instante em que os dentes se encontram
-    const amp = t => t < 900 ? 0
-        : t < IMPACTO ? 1 + 8 * Math.min(1, (t - 900) / 1400) + (t > 2480 ? 21 * (t - 2480) / (IMPACTO - 2480) : 0)
-        : Math.max(0, 30 * (1 - (t - IMPACTO) / 520));
-    const tremor = [];
-    for (let t = 0; t <= 3640; t += 55) {
-        const a = amp(t);
-        tremor.push({ t, transform: `translate(${((Math.random() - 0.5) * 2 * a).toFixed(1)}px, ${((Math.random() - 0.5) * 2 * a).toFixed(1)}px)` });
-    }
-    tremor.push({ t: T, transform: 'translate(0px, 0px)' });
-    animar(q('.sk-cena'), tremor);
-
-    // Aproximação (zoom): devagar no começo, acelera e para seco na mordida
-    animar(q('.sk-mundo'), [
-        { t: 0, transform: zoom(0.72 * ajuste), easing: 'ease-out' },
-        { t: 900, transform: zoom(0.82 * ajuste), easing: 'ease-in-out' },
-        { t: 1700, transform: zoom(0.88 * ajuste), easing: aceleracao },
-        { t: 3050, transform: zoom(zoomFinal), easing: 'ease-out' },
-        { t: T, transform: zoom(zoomFinal + 0.5) }
-    ]);
-
-    // Mandíbulas: abrem com "tranco", respiram, recuam e fecham esmagando
-    const mandibula = sinal => [
-        { t: 0, transform: 'translateY(0px)', easing: 'cubic-bezier(.2,1.25,.35,1)' },
-        { t: 900, transform: `translateY(${sinal * ABRE}px)`, easing: 'ease-in-out' },
-        { t: 1350, transform: `translateY(${sinal * (ABRE + 14)}px)`, easing: 'ease-in-out' },
-        { t: 1700, transform: `translateY(${sinal * ABRE}px)` },
-        { t: 2300, transform: `translateY(${sinal * ABRE}px)`, easing: 'ease-out' },
-        { t: 2480, transform: `translateY(${sinal * (ABRE + 45)}px)`, easing: 'cubic-bezier(.7,0,.9,.55)' },
-        { t: IMPACTO, transform: `translateY(${-sinal * 16}px)` },
-        { t: IMPACTO + 140, transform: 'translateY(0px)' },
-        { t: T, transform: 'translateY(0px)' }
-    ];
-    animar(q('.sk-sup'), mandibula(-1));
-    animar(q('.sk-inf'), mandibula(1));
-
-    // Língua: sobe, balança e se estica em direção à tela
-    const frLingua = [
-        { t: 0, transform: ling(0, 1, 0.2), easing: 'cubic-bezier(.2,1.25,.4,1)' },
-        { t: 1000, transform: ling(0, 1, 1), easing: 'ease-in-out' },
-        { t: 1250, transform: ling(-3.5, 1.02, 1.04), easing: 'ease-in-out' },
-        { t: 1500, transform: ling(3.5, 1.02, 1.06), easing: 'ease-in-out' },
-        { t: 1700, transform: ling(0, 1, 1), easing: aceleracao },
-        { t: 2450, transform: ling(1, 1.12, 1.25), easing: 'ease-in' },
-        { t: 2950, transform: ling(0, 0.9, 0.55) },
-        { t: T, transform: ling(0, 0.9, 0.55) }
-    ];
-    const frLinguaOpac = [{ t: 0, opacity: 0 }, { t: 350, opacity: 1 }, { t: T, opacity: 1 }];
-    ['.sk-lingua-monte', '.sk-lingua-ponta'].forEach(sel => {
-        animar(q(sel), frLingua);
-        animar(q(sel), frLinguaOpac);
-    });
-
-    // A vinheta escura some conforme a boca chega perto
-    animar(q('.sk-vinheta'), [
-        { t: 0, opacity: 1 }, { t: 1700, opacity: 1 }, { t: 2600, opacity: 0 }, { t: T, opacity: 0 }
-    ]);
-
-    // Clarão vermelho no instante da mordida
-    animar(q('.sk-flash'), [
-        { t: 0, opacity: 0 }, { t: IMPACTO - 10, opacity: 0 }, { t: IMPACTO + 20, opacity: 0.55 }, { t: IMPACTO + 300, opacity: 0 }, { t: T, opacity: 0 }
-    ]);
-
-    let removida = false;
-    const encerrar = () => {
-        if (removida) return;
-        removida = true;
-        overlay.remove();
-    };
-    const timer = setTimeout(encerrar, T + 80);
-    return { encerrar: () => { clearTimeout(timer); encerrar(); } };
-}
-
-// =========================================================================
 // ATIVAÇÃO SUKUNA (TEMA ESCURO) - VOLUMES SEPARADOS
 // =========================================================================
 let sukunaSessao = 0; // identifica cada execução: áudio/timer atrasado de uma execução antiga não mexe na nova
@@ -1197,14 +936,8 @@ function activateMalevolentShrine() {
     const sessao = ++sukunaSessao;
     const sessaoAtiva = () => isSukunaEnraged && sessao === sukunaSessao;
 
-    // Boca gigante da abertura (se algo falhar, a expansão segue normalmente sem ela)
-    let bocaSukuna = null;
-    try { bocaSukuna = criarBocaSukuna(); } catch (e) { console.warn('Boca do Sukuna indisponível:', e); }
-
     // --- CONFIGURAÇÃO DE TEMPO ---
     const tempoCortes = 5000; // 5 segundos de massacre
-    // A boca ocupa o início; depois dela sobram pelo menos 2,5 s de cortes + título na tela
-    const tempoTotal = Math.max(tempoCortes, DURACAO_BOCA_MS + 2500);
 
     const greeting = document.querySelector('.greeting');
     const nameElement = document.querySelector('.name');
@@ -1245,7 +978,6 @@ function activateMalevolentShrine() {
         if (nameElement) nameElement.innerHTML = originalName;
         
         clearInterval(rageInterval); 
-        if (bocaSukuna) bocaSukuna.encerrar(); // garante que a boca não fica na tela
         
         // Silencia e zera todos os 3 áudios
         sukunaSounds.forEach(audio => {
@@ -1265,7 +997,7 @@ function activateMalevolentShrine() {
     const agendarFim = () => {
         if (fimAgendado || !sessaoAtiva()) return;
         fimAgendado = true;
-        setTimeout(finalizarSukuna, tempoTotal);
+        setTimeout(finalizarSukuna, tempoCortes);
     };
     sukunaSounds[0].addEventListener('playing', agendarFim, { once: true });
     setTimeout(agendarFim, 6000); // reserva, caso o áudio nunca comece
