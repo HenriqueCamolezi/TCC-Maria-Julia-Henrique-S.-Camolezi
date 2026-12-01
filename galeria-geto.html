@@ -4,13 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Galeria de Suguru Geto | Site de Desenhos</title>
-    <link rel="icon" type="image/jpeg" href="Broche Jujutsu Kaisen.png">
+    <link rel="icon" type="image/png" href="Broche Jujutsu Kaisen.png">
     
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Oswald:wght@400;600;700&display=swap" rel="stylesheet">
     
     <link rel="stylesheet" href="style.css">
+    <!-- Sem JavaScript as seções ficariam invisíveis (opacity: 0); isto mantém o site legível -->
+    <noscript><style>.section-hidden { opacity: 1 !important; transform: none !important; }</style></noscript>
 </head>
 <body data-theme="dark">
 
@@ -44,7 +46,6 @@
                     <div class="music-player">
                         <span class="music-title">Ouvir Voz</span>
                         <audio controls id="voice-audio">
-                            <!-- Coloque o nome do arquivo de áudio do Geto no src abaixo -->
                             <source src="Frase do Suguro Getou.mp3" type="audio/mpeg">
                             Seu navegador não suporta áudio.
                         </audio>
@@ -61,13 +62,13 @@
             
             <div class="gallery-grid">
                 <div class="gallery-item">
-                    <img src="Suguru Geto 3.jpg" alt="Suguru Geto - Artwork 1" class="gallery-img">
+                    <img src="Suguru Geto 3.jpg" alt="Suguru Geto - Arte 1" class="gallery-img">
                 </div>
                 <div class="gallery-item">
-                    <img src="Foto de Segura o Bolso.jpg" alt="Suguru Geto - Artwork 2" class="gallery-img">
+                    <img src="Foto de Segura o Bolso.jpg" alt="Suguru Geto - Arte 2" class="gallery-img">
                 </div>
                 <div class="gallery-item">
-                    <img src="Suguru Geto 4.jpg" alt="Suguru Geto - Artwork 3" class="gallery-img">
+                    <img src="Suguru Geto 4.jpg" alt="Suguru Geto - Arte 3" class="gallery-img">
                 </div>
             </div>
         </section>
@@ -75,8 +76,8 @@
 
     <footer>
         <div class="footer-content">
-            <p>Desenvolvido com Energia Absoluta por <strong>Maria Julia</strong> & <strong>Henrique Camolezi</strong></p>
-            <p class="small">© Galeria de Artes 2026 - Maria Julia & Henrique.</p>
+            <p>Desenvolvido com Energia Absoluta por <strong>Maria Julia</strong> &amp; <strong>Henrique Camolezi</strong></p>
+            <p class="small">© Galeria de Artes 2026 - Maria Julia &amp; Henrique.</p>
         </div>
     </footer>
 
@@ -84,11 +85,10 @@
 
 <!-- =========================================================================
      MÚSICA DE BACKGROUND
+     O arquivo de música é escolhido no script.js (MUSICA_HOME / MUSICA_GALERIA).
+     A tag 'loop' garante que a música repita infinitamente.
 ========================================================================= -->
-<!-- A tag 'loop' garante que a música repita infinitamente -->
-<audio id="bg-music" loop>
-    <source src="more than words.mp3" type="audio/mpeg">
-</audio>
+<audio id="bg-music" loop preload="none"></audio>
 
 <button id="music-toggle" class="music-btn" aria-label="Tocar/Pausar Música">
     ♪
@@ -97,4 +97,4 @@
 <script src="script.js"></script>
 
 </body>
-</html>
+</html>

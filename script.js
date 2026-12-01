@@ -108,77 +108,66 @@ window.addEventListener('scroll', () => {
 const cursorDot = document.querySelector('.cursor-dot');
 const cursorTrail = document.querySelector('.cursor-trail');
 
-// Detecta se é um dispositivo touch
+// O cursor customizado só liga quando o aparelho tem mouse de verdade (ponteiro preciso + hover).
+// (Antes usava "ontouchstart", que também desligava o cursor em notebooks com tela touch.)
 const isTouchDevice = () => {
-    return (('ontouchstart' in window) ||
-            (navigator.maxTouchPoints > 0) ||
-            (navigator.msMaxTouchPoints > 0));
+    if (window.matchMedia) {
+        return !window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    }
+    return (('ontouchstart' in window) || (navigator.maxTouchPoints > 0));
 };
 
-// Atualiza a posição do cursor baseado no movimento do mouse
-window.addEventListener('mousemove', (e) => {
-    const overAudio = Boolean(e.target.closest('audio'));
-    cursorDot.classList.toggle('cursor-hidden', overAudio);
-    cursorTrail.classList.toggle('cursor-hidden', overAudio);
+if (cursorDot && cursorTrail) {
+    if (isTouchDevice()) {
+        // Touch: esconde o cursor customizado (o cursor normal do sistema continua visível via CSS)
+        cursorDot.style.display = 'none';
+        cursorTrail.style.display = 'none';
+    } else {
+        // Avisa o CSS que o cursor customizado está ligado (aí ele esconde o cursor nativo)
+        document.body.classList.add('custom-cursor-active');
 
-    const posX = e.clientX;
-    const posY = e.clientY;
+        // Atualiza a posição do cursor baseado no movimento do mouse
+        // (antes existiam DOIS listeners de mousemove fazendo o mesmo trabalho)
+        window.addEventListener('mousemove', (e) => {
+            const overAudio = Boolean(e.target.closest && e.target.closest('audio'));
+            cursorDot.classList.toggle('cursor-hidden', overAudio);
+            cursorTrail.classList.toggle('cursor-hidden', overAudio);
 
-    // O ponto central segue instantaneamente
-    cursorDot.style.left = `${posX}px`;
-    cursorDot.style.top = `${posY}px`;
+            const posX = e.clientX;
+            const posY = e.clientY;
 
-    // O rastro (trail) tem um leve delay controlado pelo CSS (transition)
-    setTimeout(() => {
-        cursorTrail.style.left = `${posX}px`;
-        cursorTrail.style.top = `${posY}px`;
-    }, 50);
-});
+            // O ponto central segue instantaneamente
+            cursorDot.style.left = `${posX}px`;
+            cursorDot.style.top = `${posY}px`;
 
-// Se for touch, esconde o cursor customizado
-if (isTouchDevice()) {
-    cursorDot.style.display = 'none';
-    cursorTrail.style.display = 'none';
-    document.body.style.cursor = 'auto';
-    document.querySelectorAll('*').forEach(el => el.style.cursor = 'auto');
-} else {
-    // ADICIONE ESTA LINHA ABAIXO PARA AVISAR O CSS QUE O MOUSE CUSTOMIZADO ESTÁ ON
-    document.body.classList.add('custom-cursor-active');
+            // O rastro (trail) tem um leve delay controlado pelo CSS (transition)
+            setTimeout(() => {
+                cursorTrail.style.left = `${posX}px`;
+                cursorTrail.style.top = `${posY}px`;
+            }, 50);
+        });
 
-    // Atualiza a posição do cursor baseado no movimento do mouse
-    window.addEventListener('mousemove', (e) => {
-        const posX = e.clientX;
-        const posY = e.clientY;
-
-        // O ponto central segue instantaneamente
-        cursorDot.style.left = `${posX}px`;
-        cursorDot.style.top = `${posY}px`;
-
-        // O rastro (trail) tem um leve delay controlado pelo CSS (transition)
-        setTimeout(() => {
-            cursorTrail.style.left = `${posX}px`;
-            cursorTrail.style.top = `${posY}px`;
-        }, 50);
-    });
-
-    // Aumenta o cursor ao passar sobre elementos clicáveis
-    const clickables = document.querySelectorAll('a, button');
-    clickables.forEach(el => {
-        el.addEventListener('mouseenter', () => {
+        // Aumenta o cursor ao passar sobre elementos clicáveis.
+        // Delegação de eventos: funciona também para botões criados depois (?, ▲, ♪, modais...).
+        const CLICAVEIS = 'a, button';
+        document.addEventListener('mouseover', (e) => {
+            if (!(e.target.closest && e.target.closest(CLICAVEIS))) return;
             cursorDot.style.transform = 'translate(-50%, -50%) scale(2)';
             cursorTrail.style.transform = 'translate(-50%, -50%) scale(1.5)';
             cursorTrail.style.backgroundColor = 'rgba(139, 0, 0, 0.1)';
         });
-        el.addEventListener('mouseleave', () => {
+        document.addEventListener('mouseout', (e) => {
+            const saiu = e.target.closest && e.target.closest(CLICAVEIS);
+            if (!saiu || (e.relatedTarget && saiu.contains(e.relatedTarget))) return;
             cursorDot.style.transform = 'translate(-50%, -50%) scale(1)';
             cursorTrail.style.transform = 'translate(-50%, -50%) scale(1)';
             cursorTrail.style.backgroundColor = 'transparent';
         });
-    });
+    }
 }
 
 // ===== DETECTA PASSAGEM EM IMAGENS DA GALERIA/PROJETOS =====
-const viewables = document.querySelectorAll('.gallery-img');
+const viewables = (cursorDot && cursorTrail) ? document.querySelectorAll('.gallery-img') : [];
     
 viewables.forEach(el => {
     el.addEventListener('mouseenter', () => {
@@ -240,6 +229,7 @@ function toggleMenu() {
     if (!hamburger || !navMenu) return;
     hamburger.classList.toggle('active');
     navMenu.classList.toggle('active');
+    hamburger.setAttribute('aria-expanded', navMenu.classList.contains('active') ? 'true' : 'false');
     
     if (navMenu.classList.contains('active')) {
         document.body.style.overflow = 'hidden';
@@ -288,25 +278,28 @@ const sectionObserver = new IntersectionObserver((entries, observer) => {
 fadeElements.forEach(el => sectionObserver.observe(el));
 
 // 6. DESTAQUE NO MENU ATIVO DURANTE SCROLL
-const sections = document.querySelectorAll('section');
+// Só considera as seções que têm link no menu (assim a seção do QR Code não "apaga" o destaque)
+// e compara o #id de forma exata. Antes, quando nenhuma seção era encontrada, o "includes('')"
+// marcava TODOS os links como ativos ao mesmo tempo.
+const sections = document.querySelectorAll('section[id]');
 
 window.addEventListener('scroll', () => {
-    let current = '';
+    if (!navLinks.length) return;
 
-    sections.forEach(section => {
-        const sectionTop = section.offsetTop;
-        const sectionHeight = section.clientHeight;
-        
-        if (scrollY >= (sectionTop - sectionHeight / 3)) {
-            current = section.getAttribute('id');
+    const comLink = Array.from(sections).filter(section =>
+        Array.from(navLinks).some(link => link.getAttribute('href') === `#${section.id}`)
+    );
+    if (!comLink.length) return;
+
+    let current = comLink[0].id;
+    comLink.forEach(section => {
+        if (window.scrollY >= (section.offsetTop - section.clientHeight / 3)) {
+            current = section.id;
         }
     });
 
     navLinks.forEach(link => {
-        link.classList.remove('active');
-        if (link.getAttribute('href').includes(current)) {
-            link.classList.add('active');
-        }
+        link.classList.toggle('active', link.getAttribute('href') === `#${current}`);
     });
 });
 
@@ -455,50 +448,54 @@ document.addEventListener('DOMContentLoaded', initBackgroundEffects);
 // RESIZE LISTENER PARA AJUSTES EM TEMPO REAL
 // =========================================================================
 window.addEventListener('resize', () => {
-    // Reposiciona elementos se necessário
-    if (window.innerWidth <= 768 && navMenu && navMenu.classList.contains('active')) {
+    // Ao crescer a janela para o layout de computador, fecha o menu mobile e destrava a rolagem
+    // (antes a condição era a inversa e o menu podia ficar "preso" com a página sem rolar).
+    if (window.innerWidth > 768 && navMenu && navMenu.classList.contains('active')) {
         toggleMenu();
     }
 });
 
 // =========================================================================
-// COMANDO DE RETROCEDER COM ESC + BOTÃO VOLTAR DO MOBILE
+// TECLA ESC (fecha o que estiver aberto; nas galerias, volta para a página inicial)
 // =========================================================================
 
-// Voltar usando a tecla ESC
+// As páginas de galeria são reconhecidas pelo conteúdo (e não pelo nome do arquivo), para
+// continuar funcionando em hospedagens que escondem o ".html" da URL.
+function isGalleryPage() {
+    return Boolean(document.querySelector('.character-presentation, .gallery-header'));
+}
+
+// ESC fecha, nesta ordem: janela secreta, caixa de recompensa e menu mobile.
+// Só quando não há nada aberto é que ele volta para a página inicial (nas galerias).
+// (O visualizador de imagens trata o próprio ESC e bloqueia este enquanto está aberto.)
 document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-        // Se estiver em uma página de galeria, volta para index
-        if (
-            window.location.pathname.includes('galeria-gojo.html') ||
-            window.location.pathname.includes('galeria-geto.html')
-        ) {
-            window.location.href = 'index.html#projetos';
-        }
+    if (e.key !== 'Escape') return;
+
+    if (secretModal.classList.contains('active')) {
+        closeSecretModal();
+        return;
     }
-});
 
-// =========================================================================
-// BOTÃO VOLTAR DO CELULAR (ANDROID / MOBILE)
-// =========================================================================
+    const rewardModal = document.querySelector('.reward-modal.active');
+    if (rewardModal) {
+        closeRewardModal(rewardModal);
+        return;
+    }
 
-// Cria um histórico falso para detectar o botão voltar
-history.pushState({ page: 1 }, "", "");
+    if (navMenu && navMenu.classList.contains('active')) {
+        toggleMenu();
+        return;
+    }
 
-// Detecta quando o usuário aperta o botão voltar do dispositivo
-window.addEventListener('popstate', () => {
-
-    // Se estiver em páginas da galeria → volta para a home
-    if (
-        window.location.pathname.includes('galeria-gojo.html') ||
-        window.location.pathname.includes('galeria-geto.html')
-    ) {
+    if (isGalleryPage()) {
         window.location.href = 'index.html#projetos';
-    } else {
-        // Se já estiver na home, mantém no site
-        history.pushState({ page: 1 }, "", "");
     }
 });
+
+// OBS.: removido o "histórico falso" (history.pushState + popstate). Ele impedia o visitante de
+// sair do site com o botão voltar (a página inicial recriava a entrada a cada clique em "voltar").
+// Agora o botão voltar do navegador/celular funciona normalmente; nas galerias também existe o
+// botão flutuante "←" para voltar às artes.
 
 // =========================================================================
 // MÚSICA DE BACKGROUND (Compatível com Desktop e Mobile)
@@ -514,15 +511,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const MUSICA_GALERIA = 'Where Our Blue Is Tatsuya Kitani.mp3';  // Música para Gojo e Geto
 
     // Identifica se está na página inicial ou nas galerias
-    const caminho = window.location.pathname.toLowerCase();
-    const isGaleria = caminho.includes('galeria') || Boolean(document.querySelector('.gallery-header'));
+    const isGaleria = isGalleryPage();
 
     const musicaEscolhida = isGaleria ? MUSICA_GALERIA : MUSICA_HOME;
     const chaveTempo = isGaleria ? 'music-time-galeria' : 'music-time-home';
 
     // Limpa tags <source> antigas (se existirem) e carrega o novo áudio
     bgMusic.innerHTML = '';
-    bgMusic.src = musicaEscolhida;
+    bgMusic.src = encodeURI(musicaEscolhida);
     bgMusic.preload = 'auto';
     bgMusic.volume = VOLUME_MUSICA_NORMAL;
     bgMusic.load();
@@ -604,6 +600,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Botão flutuante de Tocar/Pausar
     if (musicToggle) {
+        // O toque/tecla no próprio botão não pode ser tratado também como "primeiro toque na página"
+        // (initMusic), senão ele ligava a música e o 'click' logo em seguida desligava.
+        musicToggle.addEventListener('touchend', (e) => e.stopPropagation());
+        musicToggle.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
+        });
         musicToggle.addEventListener('click', (e) => {
             e.stopPropagation();
             if (bgMusic.paused) {
@@ -796,6 +798,7 @@ const secretBtn = document.createElement('button');
 secretBtn.className = 'secret-btn';
 secretBtn.textContent = '?';
 secretBtn.title = 'Descobrir Segredo...';
+secretBtn.setAttribute('aria-label', 'Descobrir Segredo');
 document.body.appendChild(secretBtn);
 
 const secretModal = document.createElement('div');
@@ -889,15 +892,21 @@ const sonsAlternativos = {
         'sukuna-domain.mp3',
         'sukuna-domain-expansion-sound-effect.mp3',
         'sukuna domain expansion sound effect.mp3'
-    ]
+    ],
+    // O arquivo do furacão pode estar salvo com um destes dois nomes: o site usa o que existir.
+    'hurricane.mp3': ['hurricane.mp3', 'hurricane sound effect.mp3']
 };
 
 async function precarregarEfeito(arquivo) {
-    if (efeitosEmCarga[arquivo] || urlsEfeitos[arquivo] || efeitosIndisponiveis.has(arquivo)) return;
+    if (efeitosEmCarga[arquivo] || urlsEfeitos[arquivo] || efeitosIndisponiveis.has(arquivo)) {
+        return efeitosEmCarga[arquivo];
+    }
 
     const candidatos = sonsAlternativos[arquivo] || [arquivo];
 
     efeitosEmCarga[arquivo] = (async () => {
+        let houveErroDeRede = false;
+
         for (const nome of candidatos) {
             try {
                 const resp = await fetch(encodeURI(nome));
@@ -907,9 +916,15 @@ async function precarregarEfeito(arquivo) {
                     return;
                 }
             } catch (e) {
-                // Tenta o próximo nome da lista
+                // Erro de rede (ex.: site aberto direto do arquivo, sem servidor): não significa
+                // que o áudio não existe. Mais abaixo, o som toca direto pelo endereço do arquivo.
+                houveErroDeRede = true;
             }
         }
+
+        if (houveErroDeRede) return;
+
+        // Só marca como indisponível quando o servidor realmente respondeu "não encontrado"
         efeitosIndisponiveis.add(arquivo);
         console.warn(`Áudio não encontrado no servidor: ${arquivo}`);
     })();
@@ -918,9 +933,16 @@ async function precarregarEfeito(arquivo) {
 }
 
 function precarregarTodosEfeitos() {
-    ['sukuna-slash.mp3', 'sukuna-slash2.mp3', 'gojo-purple.mp3', 'hurricane sound effect.mp3']
+    ['sukuna-slash.mp3', 'sukuna-slash2.mp3', 'gojo-purple.mp3', 'hurricane.mp3']
         .forEach(precarregarEfeito);
 }
+
+// A função acima existia, mas nunca era chamada. Agora carrega os sons depois que a página
+// terminou de carregar (para não competir com as imagens), exceto no modo "economizar dados".
+window.addEventListener('load', () => {
+    const economizaDados = navigator.connection && navigator.connection.saveData;
+    if (!economizaDados) precarregarTodosEfeitos();
+});
 
 function criarEfeito(arquivo, volume) {
     // Se já sabemos que o arquivo deu 404, retorna um objeto silencioso sem gerar erro no console
@@ -929,7 +951,9 @@ function criarEfeito(arquivo, volume) {
             play: () => Promise.resolve(),
             pause: () => {},
             addEventListener: () => {},
+            removeEventListener: () => {},
             currentTime: 0,
+            volume: volume,
             loop: false,
             muted: false
         };
@@ -948,7 +972,7 @@ function criarEfeito(arquivo, volume) {
 let sukunaSessao = 0; // identifica cada execução: áudio/timer atrasado de uma execução antiga não mexe na nova
 
 function activateMalevolentShrine() {
-    if (isSukunaEnraged || isGojoEnraged) return; 
+    if (isSukunaEnraged || isGojoEnraged || isGetoEnraged) return; 
     isSukunaEnraged = true;
     const sessao = ++sukunaSessao;
     const sessaoAtiva = () => isSukunaEnraged && sessao === sukunaSessao;
@@ -1450,7 +1474,18 @@ inputField.addEventListener('keydown', (e) => {
 // CAÇA AOS DEDOS DO SUKUNA (EASTER EGG INTERATIVO)
 // =========================================================================
 const totalFingers = 5;
-let collectedFingers = JSON.parse(localStorage.getItem('sukunaFingers')) || [];
+// Lê os dedos salvos com segurança: se o dado estiver corrompido (ou tiver repetidos), o script
+// não quebra mais (antes um JSON inválido derrubava tudo daqui para baixo).
+function lerDedosSalvos() {
+    try {
+        const dados = JSON.parse(localStorage.getItem('sukunaFingers'));
+        if (!Array.isArray(dados)) return [];
+        return Array.from(new Set(dados.filter(id => typeof id === 'string')));
+    } catch (e) {
+        return [];
+    }
+}
+let collectedFingers = lerDedosSalvos();
 
 // Define os locais onde os dedos vão aparecer (espalhados pelas páginas)
 const fingerLocations = [
@@ -1511,6 +1546,10 @@ function spawnFingers() {
 }
 
 function collectFinger(id, element) {
+    // Já foi coletado (ex.: clique duplo durante a animação)? Não conta de novo.
+    if (collectedFingers.includes(id)) return;
+    element.style.pointerEvents = 'none';
+
     // Animação do dedo sumindo
     element.style.transform = 'scale(0) rotate(180deg)';
     element.style.opacity = '0';
@@ -1533,7 +1572,7 @@ function verificarBotaoArteSecreta() {
     if (!secretContent || !resetBtn) return;
 
     // Atualiza a lista direto do localStorage para garantir sincronia entre páginas
-    const dedosSalvos = JSON.parse(localStorage.getItem('sukunaFingers')) || [];
+    const dedosSalvos = lerDedosSalvos();
     let btnArt = document.getElementById('btn-secret-art');
 
     // Se ainda não pegou todos os 5 dedos, remove o botão (caso exista) e sai
@@ -1615,7 +1654,7 @@ function showRewardModal(text, imageUrl) {
             <div class="secret-art-container" style="width: 100%; height: 350px; display: flex; justify-content: center; align-items: center; overflow: hidden; background: rgba(0,0,0,0.2); border-radius: 8px; margin-top: 15px;">
                 <img src="${imageUrl}" alt="Arte Secreta" class="secret-art-img" 
                      style="max-width: 100%; max-height: 100%; object-fit: contain; display: block; cursor: pointer;"
-                     onerror="this.src='Satoru Gozo.jpg'; this.alt='Arte não encontrada';">
+                     onerror="this.onerror=null; this.src='Satoru Gozo.jpg'; this.alt='Arte não encontrada';">
             </div>
         `;
     }
@@ -1643,13 +1682,19 @@ function showRewardModal(text, imageUrl) {
         });
     }
 
-    modal.querySelector('.reward-close').addEventListener('click', () => {
-        modal.classList.remove('active');
-        setTimeout(() => modal.remove(), 300);
-        // Libera a rolagem por toque (o visualizador de imagem pode ter deixado travada)
-        if (typeof window.liberarRolagem === 'function') window.liberarRolagem();
-        else document.body.style.overflow = '';
+    modal.querySelector('.reward-close').addEventListener('click', () => closeRewardModal(modal));
+
+    // Clicar fora da caixa também fecha
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeRewardModal(modal);
     });
+}
+
+function closeRewardModal(modal) {
+    modal.classList.remove('active');
+    setTimeout(() => modal.remove(), 300);
+    // Libera a rolagem (o visualizador de imagem pode ter deixado travada)
+    document.body.style.overflow = '';
 }
 
 // Inicia os dedos quando a página carrega
@@ -1691,9 +1736,7 @@ scrollTopBtn.addEventListener('click', () => {
 document.addEventListener('DOMContentLoaded', () => {
     // Verifica se estamos em uma página de galeria (não na principal)
     // Ele confere se a URL tem "galeria" ou se existe o cabeçalho de galeria
-    const isGalleryPage = window.location.pathname.includes('galeria') || document.querySelector('.gallery-header');
-
-    if (isGalleryPage) {
+    if (isGalleryPage()) {
         // Cria o botão no HTML
         const extraBackBtn = document.createElement('a');
         extraBackBtn.href = 'index.html#projetos';
@@ -1758,15 +1801,22 @@ document.addEventListener('DOMContentLoaded', () => {
 // =========================================================================
 document.addEventListener('DOMContentLoaded', () => {
     // 1. Impede o atributo draggable em todas as imagens atuais e futuras
-    function protegerImagens() {
-        document.querySelectorAll('img').forEach(img => {
+    function protegerImagens(raiz) {
+        if (raiz.tagName === 'IMG') raiz.setAttribute('draggable', 'false');
+        raiz.querySelectorAll('img').forEach(img => {
             img.setAttribute('draggable', 'false');
         });
     }
-    protegerImagens();
+    protegerImagens(document);
 
-    // Observa imagens criadas dinamicamente (como a Arte Secreta e o Lightbox)
-    const obsImagens = new MutationObserver(protegerImagens);
+    // Observa imagens criadas dinamicamente (como a Arte Secreta e o Lightbox).
+    // Só examina os elementos que acabaram de ser adicionados (antes varria a página inteira
+    // a cada partícula/efeito criado).
+    const obsImagens = new MutationObserver((mutacoes) => {
+        mutacoes.forEach(m => m.addedNodes.forEach(no => {
+            if (no.nodeType === 1) protegerImagens(no);
+        }));
+    });
     obsImagens.observe(document.body, { childList: true, subtree: true });
 
     // 2. Bloqueia clique direito (PC) e menu de segurar o dedo (Mobile) nas imagens
@@ -1787,7 +1837,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 4. Bloqueia atalhos de teclado (PrintScreen, Ctrl+S, Ctrl+P, Ctrl+U, F12)
     document.addEventListener('keydown', (e) => {
-        const tecla = e.key.toLowerCase();
+        const tecla = (e.key || '').toLowerCase();
 
         // Bloqueia PrintScreen
         if (e.key === 'PrintScreen') {
@@ -1926,4 +1976,4 @@ document.addEventListener('dblclick', (e) => {
     setTimeout(() => {
         flashContainer.remove();
     }, 550);
-});
+});

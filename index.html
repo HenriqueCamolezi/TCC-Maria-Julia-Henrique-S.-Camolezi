@@ -4,13 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Site de Desenhos | Feiticeira/Feiticeiro Desenhista e Programador</title>
-    <link rel="icon" type="image/jpeg" href="Broche Jujutsu Kaisen.png">
+    <link rel="icon" type="image/png" href="Broche Jujutsu Kaisen.png">
     
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Oswald:wght@400;600;700&display=swap" rel="stylesheet">
     
     <link rel="stylesheet" href="style.css">
+    <!-- Sem JavaScript as seções ficariam invisíveis (opacity: 0); isto mantém o site legível -->
+    <noscript><style>.section-hidden { opacity: 1 !important; transform: none !important; }</style></noscript>
 </head>
 <body data-theme="dark">
 
@@ -46,7 +48,7 @@
         <section id="inicio" class="hero section-hidden">
             <div class="hero-content">
                 <h2 class="greeting">Expansão de Domínio: Galeria Absoluta</h2>
-                <h1 class="name">Olá, somos <span>Maria Julia</span> & <span>Henrique Camolezi</span></h1>
+                <h1 class="name">Olá, somos <span>Maria Julia</span> &amp; <span>Henrique Camolezi</span></h1>
                 <p class="subtitle">Nós somos <span id="typist"></span><span class="cursor-blink">|</span></p>
                 <p class="description">Artes desenhadas com energia amaldiçoada absoluta.</p>
                 
@@ -56,7 +58,7 @@
             </div>
             
             <div class="hero-image-wrapper">
-                <img src="Broche Jujutsu Kaisen.png" alt="Foto de Perfil" class="profile-img">
+                <img src="Broche Jujutsu Kaisen.png" alt="Broche de Jujutsu Kaisen" class="profile-img">
                 <div class="aura-glow"></div>
             </div>
         </section>
@@ -71,7 +73,7 @@
                     </div>
                     <div class="project-info">
                         <h3>Satoru Gojo</h3>
-                        <p>Contem fanarts do personagem Satoru Gojo.</p>
+                        <p>Contêm fanarts do personagem Satoru Gojo.</p>
                         <div class="tech-tags">
                             <span>3</span>
                         </div>
@@ -85,7 +87,7 @@
                     </div>
                     <div class="project-info">
                         <h3>Suguru Geto</h3>
-                        <p>Contem fanarts do personagem Suguru Geto.</p>
+                        <p>Contêm fanarts do personagem Suguru Geto.</p>
                         <div class="tech-tags">
                             <span>3</span>
                         </div>
@@ -152,7 +154,7 @@
                     <div class="skill-list">
                         <div class="skill-item">
                             <div class="skill-info">
-                                <span class="skill-name">HTML & CSS Front-end</span>
+                                <span class="skill-name">HTML &amp; CSS Front-end</span>
                                 <span class="skill-pct">95%</span>
                             </div>
                             <div class="progress-bg">
@@ -196,13 +198,13 @@
                     </div>
                     <p class="pacto-desc">Estabeleça um pacto para a criação de artes, ilustrações e comissões amaldiçoadas.</p>
                     <div class="social-links pacto-links">
-                        <a href="https://github.com/hannavalentine" class="social-btn" target="_blank">
+                        <a href="https://github.com/hannavalentine" class="social-btn" target="_blank" rel="noopener noreferrer">
                             <span class="icon">💻</span> GitHub
                         </a>
-                        <a href="https://wa.me/+5516997118290" class="social-btn" target="_blank">
+                        <a href="https://wa.me/5516997118290" class="social-btn" target="_blank" rel="noopener noreferrer">
                             <span class="icon">📱</span> WhatsApp
                         </a>
-                        <a href="mailto:mariajuliavallenterosada@gmail.com" class="social-btn" target="_blank">
+                        <a href="mailto:mariajuliavallenterosada@gmail.com" class="social-btn">
                             <span class="icon">✉️</span> E-mail
                         </a>
                     </div>
@@ -216,13 +218,13 @@
                     </div>
                     <p class="pacto-desc">Estabeleça um pacto para desenvolvimento de sistemas, automações e expansões de domínio web.</p>
                     <div class="social-links pacto-links">
-                        <a href="https://github.com/HenriqueCamolezi" class="social-btn" target="_blank">
+                        <a href="https://github.com/HenriqueCamolezi" class="social-btn" target="_blank" rel="noopener noreferrer">
                             <span class="icon">💻</span> GitHub
                         </a>
-                        <a href="https://wa.me/+5516988112105" class="social-btn" target="_blank">
+                        <a href="https://wa.me/5516988112105" class="social-btn" target="_blank" rel="noopener noreferrer">
                             <span class="icon">📱</span> WhatsApp
                         </a>
-                        <a href="mailto:maxextreme121@gmail.com" class="social-btn" target="_blank">
+                        <a href="mailto:maxextreme121@gmail.com" class="social-btn">
                             <span class="icon">✉️</span> E-mail
                         </a>
                     </div>
@@ -266,18 +268,17 @@
 
     <footer>
         <div class="footer-content">
-            <p>Desenvolvido com Energia Absoluta por <strong>Maria Julia</strong> & <strong>Henrique Camolezi</strong></p>
-            <p class="small">© Galeria de Artes 2026 - Maria Julia & Henrique.</p>
+            <p>Desenvolvido com Energia Absoluta por <strong>Maria Julia</strong> &amp; <strong>Henrique Camolezi</strong></p>
+            <p class="small">© Galeria de Artes 2026 - Maria Julia &amp; Henrique.</p>
         </div>
     </footer>
 
 <!-- =========================================================================
      MÚSICA DE BACKGROUND
+     O arquivo de música é escolhido no script.js (MUSICA_HOME / MUSICA_GALERIA).
+     A tag 'loop' garante que a música repita infinitamente.
 ========================================================================= -->
-<!-- A tag 'loop' garante que a música repita infinitamente -->
-<audio id="bg-music" loop>
-    <source src="more than words.mp3" type="audio/mpeg">
-</audio>
+<audio id="bg-music" loop preload="none"></audio>
 
 <button id="music-toggle" class="music-btn" aria-label="Tocar/Pausar Música">
     ♪
@@ -287,4 +288,4 @@
 <script src="script.js"></script>
 
 </body>
-</html>
+</html>
