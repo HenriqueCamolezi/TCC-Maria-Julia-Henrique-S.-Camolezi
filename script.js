@@ -346,21 +346,38 @@ window.createSlash = function() {
 
         document.body.appendChild(slash);
         setTimeout(() => slash.remove(), duration);
-    } else {
-        // Cortes sutis de fundo no tema escuro normal
-        const length = Math.random() * 100 + 60;
-        const duration = Math.random() * 250 + 200;
-
-        slash.style.width = `${length}px`;
-        slash.style.height = '2px';
-        slash.style.background = 'linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent)';
-        slash.style.boxShadow = '0 0 8px rgba(255, 255, 255, 0.3)';
-        slash.style.animationDuration = `${duration}ms`;
-
-        document.body.appendChild(slash);
-        setTimeout(() => slash.remove(), duration);
     }
+    // Fora da Expansão de Domínio não há mais cortes brancos no fundo:
+    // no tema escuro normal quem aparece são os "X" brancos (createBackgroundX).
 };
+
+// Função 1.5: "X" brancos que aparecem e somem no fundo (Tema Escuro)
+function createBackgroundX() {
+    const x = document.createElement('div');
+    x.className = 'bg-x-mark';
+
+    const isMobile = window.innerWidth <= 768;
+
+    // Tamanho aleatório: 16px a 34px no PC | 12px a 28px no celular
+    const size = Math.random() * 18 + (isMobile ? 12 : 16);
+    x.style.width = `${size}px`;
+    x.style.height = `${size}px`;
+
+    // Posição aleatória na tela
+    x.style.left = `${Math.random() * window.innerWidth}px`;
+    x.style.top = `${Math.random() * window.innerHeight}px`;
+
+    // Leve inclinação (-12° a +12°) e brilho máximo (35% a 65%) diferentes para cada X
+    x.style.setProperty('--tilt', `${((Math.random() - 0.5) * 24).toFixed(1)}deg`);
+    x.style.setProperty('--x-opacity', (Math.random() * 0.3 + 0.35).toFixed(2));
+
+    // Duração total de aparecer + sumir: 2.2s a 4s
+    const duration = Math.random() * 1800 + 2200;
+    x.style.animationDuration = `${duration}ms`;
+
+    document.body.appendChild(x);
+    setTimeout(() => x.remove(), duration);
+}
 
 // Função 2: Vazio Infinito do Gojo (Tema Claro)
 function createGojoParticle() {
@@ -416,9 +433,9 @@ function initBackgroundEffects() {
 
         if (currentTheme === 'dark') {
             if (isSukunaEnraged) return;
-            const amount = isMobile ? 2 : 4;
-            for (let i = 0; i < amount; i++) {
-                createSlash();
+            // "X" brancos surgindo aos poucos (menos no celular, para poupar bateria)
+            if (Math.random() < (isMobile ? 0.35 : 0.6)) {
+                createBackgroundX();
             }
         } else {
             if (Math.random() > 0.75) {

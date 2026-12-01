@@ -1788,6 +1788,62 @@ footer .small {
 }
 
 /* =========================================================================
+   "X" BRANCOS NO FUNDO (Tema Escuro FX)
+   Criados em script.js (createBackgroundX). Tamanho, posição, inclinação,
+   brilho e duração são sorteados no JavaScript.
+========================================================================= */
+.bg-x-mark {
+    position: fixed;
+    z-index: -1; /* atrás de todo o conteúdo, como as esferas do Gojo */
+    pointer-events: none;
+    user-select: none;
+    opacity: 0;
+    animation: bgXFade ease-in-out forwards;
+}
+
+/* As duas barras cruzadas que formam o "X" */
+.bg-x-mark::before,
+.bg-x-mark::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    margin-top: -1px;
+    background: #ffffff;
+    border-radius: 2px;
+    box-shadow: 0 0 8px rgba(255, 255, 255, 0.45);
+}
+
+.bg-x-mark::before { transform: rotate(45deg); }
+.bg-x-mark::after  { transform: rotate(-45deg); }
+
+/* Se o tema trocar para o claro, os X que sobraram somem na hora */
+[data-theme="light"] .bg-x-mark {
+    display: none;
+}
+
+@keyframes bgXFade {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) rotate(var(--tilt, 0deg)) scale(0.5);
+    }
+    30% {
+        opacity: var(--x-opacity, 0.6);
+        transform: translate(-50%, -50%) rotate(var(--tilt, 0deg)) scale(1);
+    }
+    70% {
+        opacity: var(--x-opacity, 0.6);
+        transform: translate(-50%, -50%) rotate(var(--tilt, 0deg)) scale(1.05);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(-50%, -50%) rotate(var(--tilt, 0deg)) scale(1.2);
+    }
+}
+
+/* =========================================================================
    GOJO PARTICLES - VAZIO INFINITO (Tema Claro FX)
 ========================================================================= */
 .gojo-particle {
