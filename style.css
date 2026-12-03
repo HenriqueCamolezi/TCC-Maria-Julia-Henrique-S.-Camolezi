@@ -889,10 +889,6 @@ footer .small {
     transform: scale(1.03);
 }
 
-.lightbox-modal.active {
-    display: flex;
-}
-
 .lightbox-container {
     position: relative;
     width: 90%;
@@ -1240,12 +1236,15 @@ footer .small {
         display: flex;
         justify-content: center;
         align-items: center;
-        transition: right 0.4s ease-in-out;
+        transition: right 0.4s ease-in-out, visibility 0s linear 0.4s;
+        visibility: hidden;
         z-index: 999;
     }
 
     .nav-menu.active {
         right: 0;
+        visibility: visible;
+        transition-delay: 0s;
     }
 
     .nav-links {
@@ -2878,4 +2877,19 @@ body.geto-domain-active header {
 /* Libera o cursor normal do Windows de forma estável no player */
 body.custom-cursor-active audio {
     cursor: auto !important;
-}
+}
+
+
+/* Acessibilidade: reduz animações para quem prefere movimento reduzido. */
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto !important; }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

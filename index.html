@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Galeria de desenhos e fanarts de Jujutsu Kaisen, com artes de Satoru Gojo e Suguru Geto.">
     <title>Site de Desenhos | Feiticeira/Feiticeiro Desenhista e Programador</title>
     <link rel="icon" type="image/png" href="Broche Jujutsu Kaisen.png">
     
@@ -23,7 +24,7 @@
         <div class="nav-container">
             <a href="#inicio" class="logo">Galeria de Artes Jujutsu</a>
             
-            <nav class="nav-menu">
+            <nav id="nav-menu" class="nav-menu" aria-label="Navegação principal" aria-hidden="true">
                 <ul class="nav-links">
                     <li><a href="#inicio" class="nav-link active">Início</a></li>
                     <li><a href="#projetos" class="nav-link">Artes</a></li>
@@ -34,8 +35,8 @@
             </nav>
 
             <div class="controls">
-                <button id="theme-toggle" aria-label="Alternar Tema">🌙</button>
-                <button class="hamburger" aria-label="Abrir Menu">
+                <button type="button" id="theme-toggle" aria-label="Alternar Tema" aria-pressed="false">🌙</button>
+                <button type="button" class="hamburger" aria-label="Abrir Menu" aria-controls="nav-menu" aria-expanded="false">
                     <span class="bar"></span>
                     <span class="bar"></span>
                     <span class="bar"></span>
@@ -73,7 +74,7 @@
                     </div>
                     <div class="project-info">
                         <h3>Satoru Gojo</h3>
-                        <p>Contêm fanarts do personagem Satoru Gojo.</p>
+                        <p>Contém fanarts do personagem Satoru Gojo.</p>
                         <div class="tech-tags">
                             <span>3</span>
                         </div>
@@ -87,7 +88,7 @@
                     </div>
                     <div class="project-info">
                         <h3>Suguru Geto</h3>
-                        <p>Contêm fanarts do personagem Suguru Geto.</p>
+                        <p>Contém fanarts do personagem Suguru Geto.</p>
                         <div class="tech-tags">
                             <span>3</span>
                         </div>
@@ -280,7 +281,7 @@
 ========================================================================= -->
 <audio id="bg-music" loop preload="none"></audio>
 
-<button id="music-toggle" class="music-btn" aria-label="Tocar/Pausar Música">
+<button type="button" id="music-toggle" class="music-btn" aria-label="Tocar/Pausar Música" aria-pressed="false">
     ♪
 </button>
 
@@ -288,4 +289,4 @@
 <script src="script.js"></script>
 
 </body>
-</html>
+</html>

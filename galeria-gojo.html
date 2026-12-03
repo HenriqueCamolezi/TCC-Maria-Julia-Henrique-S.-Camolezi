@@ -44,7 +44,7 @@
                     
                     <div class="music-player">
                         <span class="music-title">Ouvir Voz</span>
-                        <audio controls id="voice-audio">
+                        <audio controls id="voice-audio" aria-label="Voz de Satoru Gojo">
                             <source src="Entre o céu e a terra, sou o mais honrado.mp3" type="audio/mpeg">
                             Seu navegador não suporta áudio.
                         </audio>
@@ -61,13 +61,13 @@
             
             <div class="gallery-grid">
                 <div class="gallery-item">
-                    <img src="Foto de Gozo.jpg" alt="Satoru Gojo - Arte 1" class="gallery-img">
+                    <img src="Foto de Gozo.jpg" alt="Satoru Gojo - Arte 1" class="gallery-img" loading="lazy" decoding="async">
                 </div>
                 <div class="gallery-item">
-                    <img src="Foto do Gozo 2.jpg" alt="Satoru Gojo - Arte 2" class="gallery-img">
+                    <img src="Foto do Gozo 2.jpg" alt="Satoru Gojo - Arte 2" class="gallery-img" loading="lazy" decoding="async">
                 </div>
                 <div class="gallery-item">
-                    <img src="Foto do Gozo 3.jpg" alt="Satoru Gojo - Arte 3" class="gallery-img">
+                    <img src="Foto do Gozo 3.jpg" alt="Satoru Gojo - Arte 3" class="gallery-img" loading="lazy" decoding="async">
                 </div>
             </div>
         </section>
@@ -89,11 +89,11 @@
 ========================================================================= -->
 <audio id="bg-music" loop preload="none"></audio>
 
-<button id="music-toggle" class="music-btn" aria-label="Tocar/Pausar Música">
+<button type="button" id="music-toggle" class="music-btn" aria-label="Tocar/Pausar Música" aria-pressed="false">
     ♪
 </button>
 
 <script src="script.js"></script>
 
 </body>
-</html>
+</html>

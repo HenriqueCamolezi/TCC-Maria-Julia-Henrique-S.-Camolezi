@@ -30,6 +30,7 @@
     lightboxModal.setAttribute('role', 'dialog');
     lightboxModal.setAttribute('aria-modal', 'true');
     lightboxModal.setAttribute('aria-label', 'Visualizador de imagens');
+    lightboxModal.setAttribute('aria-hidden', 'true');
     lightboxModal.innerHTML = `
         <button type="button" class="lightbox-close" aria-label="Fechar">✕</button>
         <button type="button" class="lightbox-prev" aria-label="Imagem Anterior">❮</button>
@@ -70,9 +71,33 @@
     const resetZoomBtn = lightboxModal.querySelector('.lightbox-reset-zoom');
     const counterSpan = lightboxModal.querySelector('.lightbox-counter');
 
+
+    // Torna imagens ampliáveis acessíveis também por teclado.
+    function prepareLightboxImage(imageElement) {
+        if (!imageElement) return;
+        if (!imageElement.hasAttribute('tabindex')) imageElement.setAttribute('tabindex', '0');
+        if (!imageElement.hasAttribute('role')) imageElement.setAttribute('role', 'button');
+        if (!imageElement.hasAttribute('aria-label')) {
+            imageElement.setAttribute('aria-label', `Ampliar imagem: ${imageElement.alt || 'arte'}`);
+        }
+    }
+
+    function prepareImagesIn(root) {
+        if (!root || root.nodeType !== 1) return;
+        if (root.matches && root.matches('.gallery-img, .secret-art-img')) prepareLightboxImage(root);
+        if (root.querySelectorAll) root.querySelectorAll('.gallery-img, .secret-art-img').forEach(prepareLightboxImage);
+    }
+
+    prepareImagesIn(document.body);
+    const imageObserver = new MutationObserver(mutations => {
+        mutations.forEach(mutation => mutation.addedNodes.forEach(prepareImagesIn));
+    });
+    if (document.body) imageObserver.observe(document.body, { childList: true, subtree: true });
+
     // Função global para abrir o visualizador (Galerias + Arte Secreta)
     window.openLightbox = function (imageElement) {
         if (!imageElement) return;
+        prepareLightboxImage(imageElement);
         ensureLightboxInBody();
 
         const section = imageElement.closest('section');
@@ -92,7 +117,9 @@
         nextBtn.style.setProperty('z-index', '999995', 'important');
         lightboxModal.querySelector('.lightbox-controls').style.setProperty('z-index', '999995', 'important');
 
-        lastFocusedElement = document.activeElement;
+        // Devolve o foco à própria imagem ao fechar, mesmo quando ela não era focável antes.
+        lastFocusedElement = imageElement;
+        lightboxModal.setAttribute('aria-hidden', 'false');
         lightboxModal.classList.add('active');
         document.body.style.overflow = 'hidden';
 
@@ -105,6 +132,7 @@
         if (!lightboxModal.classList.contains('active')) return;
 
         lightboxModal.classList.remove('active');
+        lightboxModal.setAttribute('aria-hidden', 'true');
         resetZoom();
 
         const otherModalOpen = document.querySelector('.reward-modal.active, .secret-modal.active, .nav-menu.active');
@@ -296,34 +324,59 @@
     });
 
     // =========================================================================
-    // NAVEGAÇÃO COM TECLADO
+    // ACESSIBILIDADE E NAVEGAÇÃO COM TECLADO
     // =========================================================================
     document.addEventListener('keydown', (e) => {
-        if (!lightboxModal.classList.contains('active')) return;
+        // Permite abrir miniaturas usando Enter ou Espaço.
+        if (!lightboxModal.classList.contains('active')) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                const target = e.target && e.target.closest
+                    ? e.target.closest('.gallery-img, .secret-art-img')
+                    : null;
+                if (target) {
+                    e.preventDefault();
+                    window.openLightbox(target);
+                }
+            }
+            return;
+        }
 
-        // Enquanto o visualizador está aberto, as teclas só valem para ele
-        // (assim, por exemplo, o ESC não "volta de página" ao mesmo tempo).
-        // Tab continua livre para a navegação por teclado.
-        if (e.key !== 'Tab') e.stopImmediatePropagation();
+        // Mantém o foco dentro do diálogo enquanto ele estiver aberto.
+        if (e.key === 'Tab') {
+            const focusable = Array.from(lightboxModal.querySelectorAll(
+                'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
+            )).filter(el => el.getClientRects().length > 0);
+            if (!focusable.length) {
+                e.preventDefault();
+                closeBtn.focus();
+                return;
+            }
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (e.shiftKey && (document.activeElement === first || !lightboxModal.contains(document.activeElement))) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && (document.activeElement === last || !lightboxModal.contains(document.activeElement))) {
+                e.preventDefault();
+                first.focus();
+            }
+            return;
+        }
+
+        // Enquanto o visualizador está aberto, atalhos da página não devem disparar.
+        e.stopImmediatePropagation();
+        if (['Escape', 'ArrowLeft', 'ArrowRight', '+', '=', '-', '_'].includes(e.key)) {
+            e.preventDefault();
+        }
 
         switch (e.key) {
-            case 'Escape':
-                closeLightbox();
-                break;
-            case 'ArrowLeft':
-                prevImage();
-                break;
-            case 'ArrowRight':
-                nextImage();
-                break;
+            case 'Escape': closeLightbox(); break;
+            case 'ArrowLeft': prevImage(); break;
+            case 'ArrowRight': nextImage(); break;
             case '+':
-            case '=':
-                zoomIn();
-                break;
+            case '=': zoomIn(); break;
             case '-':
-            case '_':
-                zoomOut();
-                break;
+            case '_': zoomOut(); break;
         }
     }, true);
 })();

@@ -1,15 +1,25 @@
-// 0. PROTEÇÃO: se o navegador bloquear o localStorage (arquivo local, modo privado),
-//    usa a memória no lugar, para o script não travar e o site continuar funcionando.
-(function () {
-    try { window.localStorage.getItem('__teste'); return; } catch (e) {}
-    const mem = {};
-    const fake = {
-        getItem: k => (k in mem ? mem[k] : null),
-        setItem: (k, v) => { mem[k] = String(v); },
-        removeItem: k => { delete mem[k]; },
-        clear: () => { for (const k in mem) delete mem[k]; }
+// 0. ARMAZENAMENTO SEGURO: usa localStorage quando ele permite leitura e escrita;
+//    em modo privado restrito, quota esgotada ou arquivo local, usa memória sem travar o site.
+const SAFE_STORAGE = (() => {
+    const memory = new Map();
+    const fallback = {
+        getItem: key => memory.has(String(key)) ? memory.get(String(key)) : null,
+        setItem: (key, value) => memory.set(String(key), String(value)),
+        removeItem: key => memory.delete(String(key)),
+        clear: () => memory.clear()
     };
-    try { Object.defineProperty(window, 'localStorage', { value: fake, configurable: true }); } catch (e) {}
+
+    try {
+        const store = window.localStorage;
+        const testKey = '__site_storage_check__';
+        const previousValue = store.getItem(testKey);
+        store.setItem(testKey, 'ok');
+        store.removeItem(testKey);
+        if (previousValue !== null) store.setItem(testKey, previousValue);
+        return store;
+    } catch (error) {
+        return fallback;
+    }
 })();
 
 // =========================================================================
@@ -50,11 +60,11 @@ const themeToggleBtn = document.getElementById('theme-toggle');
 const body = document.body;
 
 // Verifica se o usuário já tem um pacto (preferência) salvo
-const savedTheme = localStorage.getItem('theme');
-if (savedTheme) {
+const savedTheme = SAFE_STORAGE.getItem('theme');
+if (savedTheme === 'dark' || savedTheme === 'light') {
     body.setAttribute('data-theme', savedTheme);
-    updateThemeIcon(savedTheme);
 }
+updateThemeIcon(body.getAttribute('data-theme') || 'dark');
 
 if (themeToggleBtn) themeToggleBtn.addEventListener('click', () => {
     // Alterna a energia do domínio entre Escuro (Sukuna) e Claro (Gojo)
@@ -62,13 +72,16 @@ if (themeToggleBtn) themeToggleBtn.addEventListener('click', () => {
     const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
     
     body.setAttribute('data-theme', newTheme);
-    localStorage.setItem('theme', newTheme);
+    SAFE_STORAGE.setItem('theme', newTheme);
     updateThemeIcon(newTheme);
 });
 
 function updateThemeIcon(theme) {
     // 🌙 para Sukuna (Sombrio) | ☀️ para Gojo (Vazio Infinito/Claro)
-    if (themeToggleBtn) themeToggleBtn.textContent = theme === 'dark' ? '🌙' : '☀️';
+    if (themeToggleBtn) {
+        themeToggleBtn.textContent = theme === 'dark' ? '🌙' : '☀️';
+        themeToggleBtn.setAttribute('aria-pressed', theme === 'light' ? 'true' : 'false');
+    }
 }
 
 // =========================================================================
@@ -225,16 +238,25 @@ const hamburger = document.querySelector('.hamburger');
 const navMenu = document.querySelector('.nav-menu');
 const navLinks = document.querySelectorAll('.nav-link');
 
-function toggleMenu() {
+function toggleMenu(forceOpen, restoreFocus = true) {
     if (!hamburger || !navMenu) return;
-    hamburger.classList.toggle('active');
-    navMenu.classList.toggle('active');
-    hamburger.setAttribute('aria-expanded', navMenu.classList.contains('active') ? 'true' : 'false');
-    
-    if (navMenu.classList.contains('active')) {
+    const shouldOpen = typeof forceOpen === 'boolean'
+        ? forceOpen
+        : !navMenu.classList.contains('active');
+
+    hamburger.classList.toggle('active', shouldOpen);
+    navMenu.classList.toggle('active', shouldOpen);
+    hamburger.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+    hamburger.setAttribute('aria-label', shouldOpen ? 'Fechar Menu' : 'Abrir Menu');
+    navMenu.setAttribute('aria-hidden', shouldOpen ? 'false' : 'true');
+
+    if (shouldOpen) {
         document.body.style.overflow = 'hidden';
+        const firstLink = navMenu.querySelector('a');
+        if (restoreFocus && firstLink) firstLink.focus({ preventScroll: true });
     } else {
         document.body.style.overflow = '';
+        if (restoreFocus) hamburger.focus({ preventScroll: true });
     }
 }
 
@@ -243,7 +265,7 @@ if (hamburger) hamburger.addEventListener('click', toggleMenu);
 navLinks.forEach(link => {
     link.addEventListener('click', () => {
         if (navMenu.classList.contains('active')) {
-            toggleMenu();
+            toggleMenu(false);
         }
     });
 });
@@ -258,24 +280,29 @@ const observerOptions = {
     rootMargin: "0px 0px -50px 0px"
 };
 
-const sectionObserver = new IntersectionObserver((entries, observer) => {
-    entries.forEach(entry => {
-        if (!entry.isIntersecting) return;
-        
-        entry.target.classList.add('section-show');
-        
-        if (entry.target.id === 'habilidades') {
-            progressBars.forEach(bar => {
-                const targetWidth = bar.getAttribute('data-width');
-                bar.style.width = targetWidth; 
-            });
-        }
-
-        observer.unobserve(entry.target);
+if ('IntersectionObserver' in window) {
+    const sectionObserver = new IntersectionObserver((entries, observer) => {
+        entries.forEach(entry => {
+            if (!entry.isIntersecting) return;
+            entry.target.classList.add('section-show');
+            if (entry.target.id === 'habilidades') {
+                progressBars.forEach(bar => {
+                    const targetWidth = bar.getAttribute('data-width');
+                    if (targetWidth) bar.style.width = targetWidth;
+                });
+            }
+            observer.unobserve(entry.target);
+        });
+    }, observerOptions);
+    fadeElements.forEach(el => sectionObserver.observe(el));
+} else {
+    // Navegadores sem IntersectionObserver não podem deixar as seções invisíveis.
+    fadeElements.forEach(el => el.classList.add('section-show'));
+    progressBars.forEach(bar => {
+        const targetWidth = bar.getAttribute('data-width');
+        if (targetWidth) bar.style.width = targetWidth;
     });
-}, observerOptions);
-
-fadeElements.forEach(el => sectionObserver.observe(el));
+}
 
 // 6. DESTAQUE NO MENU ATIVO DURANTE SCROLL
 // Só considera as seções que têm link no menu (assim a seção do QR Code não "apaga" o destaque)
@@ -451,7 +478,7 @@ window.addEventListener('resize', () => {
     // Ao crescer a janela para o layout de computador, fecha o menu mobile e destrava a rolagem
     // (antes a condição era a inversa e o menu podia ficar "preso" com a página sem rolar).
     if (window.innerWidth > 768 && navMenu && navMenu.classList.contains('active')) {
-        toggleMenu();
+        toggleMenu(false, false);
     }
 });
 
@@ -527,7 +554,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let tempoRestaurado = false;
     function restaurarTempo() {
         if (tempoRestaurado) return;
-        const savedTime = localStorage.getItem(chaveTempo);
+        const savedTime = SAFE_STORAGE.getItem(chaveTempo);
         if (savedTime) {
             const time = parseFloat(savedTime);
             if (!isNaN(time) && time > 0) {
@@ -544,11 +571,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // 3. Salva continuamente o progresso da música atual
     bgMusic.addEventListener('timeupdate', () => {
         if (!bgMusic.paused && bgMusic.currentTime > 0) {
-            localStorage.setItem(chaveTempo, bgMusic.currentTime);
+            SAFE_STORAGE.setItem(chaveTempo, bgMusic.currentTime);
         }
     });
 
-    let musicEnabled = localStorage.getItem('music-playing') !== 'false';
+    let musicEnabled = SAFE_STORAGE.getItem('music-playing') !== 'false';
 
     function removerOuvintes() {
         document.removeEventListener('click', initMusic);
@@ -557,26 +584,48 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function playMusic() {
+        const voiceIsPlaying = Array.from(document.querySelectorAll('audio:not(#bg-music)'))
+            .some(player => !player.paused);
+        if (voiceIsPlaying) {
+            musicEnabled = true;
+            SAFE_STORAGE.setItem('music-playing', 'true');
+            if (musicToggle) {
+                musicToggle.classList.add('active');
+                musicToggle.setAttribute('aria-pressed', 'true');
+            }
+            removerOuvintes();
+            return;
+        }
+
         try {
             if (bgMusic.readyState >= 1) {
                 restaurarTempo();
             }
             await bgMusic.play();
             musicEnabled = true;
-            localStorage.setItem('music-playing', 'true');
-            if (musicToggle) musicToggle.classList.add('active');
+            SAFE_STORAGE.setItem('music-playing', 'true');
+            if (musicToggle) {
+                musicToggle.classList.add('active');
+                musicToggle.setAttribute('aria-pressed', 'true');
+            }
             // Só remove os eventos depois que o áudio realmente começar a tocar
             removerOuvintes();
         } catch (err) {
-            if (musicToggle) musicToggle.classList.remove('active');
+            if (musicToggle) {
+                musicToggle.classList.remove('active');
+                musicToggle.setAttribute('aria-pressed', 'false');
+            }
         }
     }
 
     function pauseMusic() {
         bgMusic.pause();
         musicEnabled = false;
-        localStorage.setItem('music-playing', 'false');
-        if (musicToggle) musicToggle.classList.remove('active');
+        SAFE_STORAGE.setItem('music-playing', 'false');
+        if (musicToggle) {
+            musicToggle.classList.remove('active');
+            musicToggle.setAttribute('aria-pressed', 'false');
+        }
         removerOuvintes();
     }
 
@@ -591,6 +640,7 @@ document.addEventListener('DOMContentLoaded', () => {
         playMusic();
     } else if (musicToggle) {
         musicToggle.classList.remove('active');
+        musicToggle.setAttribute('aria-pressed', 'false');
     }
 
     // No mobile, 'touchend' e 'click' são aceitos como toque válido para liberar áudio
@@ -861,7 +911,7 @@ resetFingersBtn.addEventListener('click', () => {
     if (confirm("Tem certeza que deseja vomitar os dedos e espalhá-los pelo domínio novamente?")) {
         
         // 1. Limpa a memória e zera a matriz de dedos pegos
-        localStorage.removeItem('sukunaFingers');
+        SAFE_STORAGE.removeItem('sukunaFingers');
         collectedFingers = [];
         
         // 2. Apaga o botão "Ver Arte" se o usuário já tinha ele
@@ -987,7 +1037,7 @@ function activateMalevolentShrine() {
     if (nameElement && !originalName) originalName = nameElement.innerHTML;
 
     document.body.setAttribute('data-theme', 'dark');
-    localStorage.setItem('theme', 'dark');
+    SAFE_STORAGE.setItem('theme', 'dark');
     const themeToggleBtn = document.getElementById('theme-toggle');
     if(themeToggleBtn) themeToggleBtn.textContent = '🌙';
 
@@ -1098,7 +1148,7 @@ function activateHollowPurple() {
 
     // Força tema Claro
     document.body.setAttribute('data-theme', 'light');
-    localStorage.setItem('theme', 'light');
+    SAFE_STORAGE.setItem('theme', 'light');
     const themeToggleBtn = document.getElementById('theme-toggle');
     if (themeToggleBtn) themeToggleBtn.textContent = '☀️';
 
@@ -1478,7 +1528,7 @@ const totalFingers = 5;
 // não quebra mais (antes um JSON inválido derrubava tudo daqui para baixo).
 function lerDedosSalvos() {
     try {
-        const dados = JSON.parse(localStorage.getItem('sukunaFingers'));
+        const dados = JSON.parse(SAFE_STORAGE.getItem('sukunaFingers'));
         if (!Array.isArray(dados)) return [];
         return Array.from(new Set(dados.filter(id => typeof id === 'string')));
     } catch (e) {
@@ -1557,7 +1607,7 @@ function collectFinger(id, element) {
     setTimeout(() => element.remove(), 500);
 
     collectedFingers.push(id);
-    localStorage.setItem('sukunaFingers', JSON.stringify(collectedFingers));
+    SAFE_STORAGE.setItem('sukunaFingers', JSON.stringify(collectedFingers));
 
     checkRewards(collectedFingers.length);
     verificarBotaoArteSecreta();
@@ -1895,26 +1945,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!bgMusic || voicePlayers.length === 0) return;
 
-    let wasBgMusicPlaying = false;
-
     voicePlayers.forEach(player => {
         player.addEventListener('play', () => {
-            // Pausa outros players de voz caso algum esteja tocando
+            // Pausa outros players de voz caso algum esteja tocando.
             voicePlayers.forEach(other => {
                 if (other !== player && !other.paused) other.pause();
             });
-
-            if (!bgMusic.paused) {
-                wasBgMusicPlaying = true;
-                bgMusic.pause();
-            }
+            if (!bgMusic.paused) bgMusic.pause();
         });
 
         const resumeBgMusic = () => {
-            // Só retoma a música de fundo se nenhuma voz estiver tocando
             const anyVoicePlaying = Array.from(voicePlayers).some(p => !p.paused);
-            if (!anyVoicePlaying && wasBgMusicPlaying) {
-                wasBgMusicPlaying = false;
+            // Respeita o botão: não retoma se o visitante desligou a música durante a voz.
+            if (!anyVoicePlaying && SAFE_STORAGE.getItem('music-playing') === 'true') {
                 bgMusic.play().catch(() => {});
             }
         };
@@ -1976,4 +2019,4 @@ document.addEventListener('dblclick', (e) => {
     setTimeout(() => {
         flashContainer.remove();
     }, 550);
-});
+});
