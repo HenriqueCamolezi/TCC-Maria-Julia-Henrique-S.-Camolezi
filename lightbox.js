@@ -73,19 +73,22 @@
 
 
     // Torna imagens ampliáveis acessíveis também por teclado.
+    /** @param {Element | null} imageElement */
     function prepareLightboxImage(imageElement) {
         if (!imageElement) return;
         if (!imageElement.hasAttribute('tabindex')) imageElement.setAttribute('tabindex', '0');
         if (!imageElement.hasAttribute('role')) imageElement.setAttribute('role', 'button');
         if (!imageElement.hasAttribute('aria-label')) {
-            imageElement.setAttribute('aria-label', `Ampliar imagem: ${imageElement.alt || 'arte'}`);
+            imageElement.setAttribute('aria-label', `Ampliar imagem: ${imageElement.getAttribute('alt') || 'arte'}`);
         }
     }
 
+    /** @param {Node | null} root */
     function prepareImagesIn(root) {
         if (!root || root.nodeType !== 1) return;
-        if (root.matches && root.matches('.gallery-img, .secret-art-img')) prepareLightboxImage(root);
-        if (root.querySelectorAll) root.querySelectorAll('.gallery-img, .secret-art-img').forEach(prepareLightboxImage);
+        const element = /** @type {Element} */ (root);
+        if (element.matches && element.matches('.gallery-img, .secret-art-img')) prepareLightboxImage(element);
+        if (element.querySelectorAll) element.querySelectorAll('.gallery-img, .secret-art-img').forEach(prepareLightboxImage);
     }
 
     prepareImagesIn(document.body);
@@ -95,6 +98,7 @@
     if (document.body) imageObserver.observe(document.body, { childList: true, subtree: true });
 
     // Função global para abrir o visualizador (Galerias + Arte Secreta)
+    /** @param {HTMLImageElement | null} imageElement */
     window.openLightbox = function (imageElement) {
         if (!imageElement) return;
         prepareLightboxImage(imageElement);
@@ -237,6 +241,10 @@
     // =========================================================================
     // ARRASTAR A IMAGEM (MOUSE + TOUCH)
     // =========================================================================
+    /**
+     * @param {number} clientX
+     * @param {number} clientY
+     */
     function startDrag(clientX, clientY) {
         if (zoomLevel <= 1) return;
         isDragging = true;
@@ -247,6 +255,10 @@
         lightboxImage.style.cursor = 'grabbing';
     }
 
+    /**
+     * @param {number} clientX
+     * @param {number} clientY
+     */
     function moveDrag(clientX, clientY) {
         if (!isDragging || zoomLevel <= 1) return;
         const newX = clientX - dragStartX;
@@ -283,7 +295,9 @@
         startDrag(e.touches[0].clientX, e.touches[0].clientY);
     }, { passive: true });
 
-    window.addEventListener('touchmove', (e) => {
+    // O touchmove fica na própria imagem (e não na janela): um ouvinte "não passivo" na janela
+    // inteira deixava a rolagem do site engasgando no celular mesmo com o visualizador fechado.
+    lightboxImage.addEventListener('touchmove', (e) => {
         if (!isDragging || e.touches.length !== 1) return;
         e.preventDefault();
         moveDrag(e.touches[0].clientX, e.touches[0].clientY);
@@ -295,8 +309,12 @@
     // =========================================================================
     // ABERTURA PARA GALERIAS E ARTE SECRETA (DESKTOP E MOBILE)
     // =========================================================================
+    /** @param {Event} e */
     function handleImageOpen(e) {
-        const targetImg = e.target.closest && e.target.closest('.gallery-img, .secret-art-img');
+        const clicked = e.target instanceof Element ? e.target : null;
+        const targetImg = /** @type {HTMLImageElement | null} */ (
+            clicked && clicked.closest('.gallery-img, .secret-art-img')
+        );
         if (!targetImg || targetImg.classList.contains('lightbox-image')) return;
 
         e.preventDefault();

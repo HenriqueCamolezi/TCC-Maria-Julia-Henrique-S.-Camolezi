@@ -2170,14 +2170,16 @@ body.sukuna-domain-active img {
     transition: all 0.3s ease;
     box-shadow: var(--shadow-aura);
     
-    /* Esconde o botão por padrão */
+    /* Esconde o botão por padrão (visibility também tira ele da navegação por Tab) */
     opacity: 0;
+    visibility: hidden;
     pointer-events: none;
     transform: translateY(20px);
 }
 
 .scroll-to-top.visible {
     opacity: 1;
+    visibility: visible;
     pointer-events: auto;
     transform: translateY(0);
 }

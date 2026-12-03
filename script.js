@@ -3,9 +3,9 @@
 const SAFE_STORAGE = (() => {
     const memory = new Map();
     const fallback = {
-        getItem: key => memory.has(String(key)) ? memory.get(String(key)) : null,
-        setItem: (key, value) => memory.set(String(key), String(value)),
-        removeItem: key => memory.delete(String(key)),
+        getItem: (/** @type {string} */ key) => memory.has(String(key)) ? memory.get(String(key)) : null,
+        setItem: (/** @type {string} */ key, /** @type {string} */ value) => memory.set(String(key), String(value)),
+        removeItem: (/** @type {string} */ key) => memory.delete(String(key)),
         clear: () => memory.clear()
     };
 
@@ -31,6 +31,7 @@ const imagensAlternativas = {
     'Suguru geto 2.jpg': ['Suguru Getou 2.jpg', 'Suguru Getou.jpg']
 };
 
+/** @param {string} url */
 function imagemCarrega(url) {
     return new Promise(resolve => {
         const teste = new Image();
@@ -40,6 +41,10 @@ function imagemCarrega(url) {
     });
 }
 
+/**
+ * @param {HTMLImageElement} img
+ * @param {string[]} candidatas
+ */
 async function usarPrimeiraImagemQueExistir(img, candidatas) {
     for (const url of candidatas) {
         if (await imagemCarrega(url)) {
@@ -76,6 +81,7 @@ if (themeToggleBtn) themeToggleBtn.addEventListener('click', () => {
     updateThemeIcon(newTheme);
 });
 
+/** @param {string} theme */
 function updateThemeIcon(theme) {
     // 🌙 para Sukuna (Sombrio) | ☀️ para Gojo (Vazio Infinito/Claro)
     if (themeToggleBtn) {
@@ -182,7 +188,7 @@ if (cursorDot && cursorTrail) {
 // ===== DETECTA PASSAGEM EM IMAGENS DA GALERIA/PROJETOS =====
 const viewables = (cursorDot && cursorTrail) ? document.querySelectorAll('.gallery-img') : [];
     
-viewables.forEach(el => {
+viewables.forEach((/** @type {Element} */ el) => {
     el.addEventListener('mouseenter', () => {
         // Remove o efeito de clique comum (se tiver) e adiciona o de visualização
         cursorTrail.style.transform = 'translate(-50%, -50%) scale(1)';
@@ -198,7 +204,7 @@ viewables.forEach(el => {
 });
 
 // 3. EFEITO DE DIGITAÇÃO (Typing Effect para a Seção Hero)
-const wordsToType = ["Desenhista", "Programador", "Feiticeiro de Grau Especial"];
+const wordsToType = ["Desenhistas", "Programadores", "Feiticeiros de Grau Especial"];
 let wordIndex = 0;
 let charIndex = 0;
 let isDeleting = false;
@@ -238,6 +244,10 @@ const hamburger = document.querySelector('.hamburger');
 const navMenu = document.querySelector('.nav-menu');
 const navLinks = document.querySelectorAll('.nav-link');
 
+/**
+ * @param {boolean} [forceOpen]
+ * @param {boolean} [restoreFocus]
+ */
 function toggleMenu(forceOpen, restoreFocus = true) {
     if (!hamburger || !navMenu) return;
     const shouldOpen = typeof forceOpen === 'boolean'
@@ -248,7 +258,6 @@ function toggleMenu(forceOpen, restoreFocus = true) {
     navMenu.classList.toggle('active', shouldOpen);
     hamburger.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
     hamburger.setAttribute('aria-label', shouldOpen ? 'Fechar Menu' : 'Abrir Menu');
-    navMenu.setAttribute('aria-hidden', shouldOpen ? 'false' : 'true');
 
     if (shouldOpen) {
         document.body.style.overflow = 'hidden';
@@ -276,7 +285,7 @@ const progressBars = document.querySelectorAll('.progress-bar');
 
 const observerOptions = {
     root: null,
-    threshold: 0.2,
+    threshold: 0.1, // 0.2 podia nunca disparar em seções altas (celular deitado) e a seção ficava invisível
     rootMargin: "0px 0px -50px 0px"
 };
 
@@ -853,11 +862,14 @@ document.body.appendChild(secretBtn);
 
 const secretModal = document.createElement('div');
 secretModal.className = 'secret-modal';
+secretModal.setAttribute('role', 'dialog');
+secretModal.setAttribute('aria-modal', 'true');
+secretModal.setAttribute('aria-label', 'Palavra de Poder');
 secretModal.innerHTML = `
     <div class="secret-content">
         <button class="secret-close" aria-label="Fechar">✕</button>
         <h3>Palavra de Poder</h3>
-        <input type="password" class="secret-input" placeholder="Digite o Pacto..." autocomplete="off">
+        <input type="password" class="secret-input" placeholder="Digite o Pacto..." aria-label="Palavra de Poder" autocomplete="off">
         <div class="secret-error">Pacto Inválido. A energia dissipou.</div>
         <button class="btn btn-primary secret-submit">Invocar</button>
         
@@ -886,7 +898,7 @@ secretBtn.addEventListener('click', () => {
     verificarBotaoArteSecreta();
 });
 
-// 👇 COLE ESTE CÓDIGO LOGO ABAIXO 👇
+// Atalho de teclado: a tecla "?" também abre a janela secreta
 document.addEventListener('keydown', (e) => {
     // Ignora se o usuário já estiver digitando em algum campo de texto
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
@@ -947,6 +959,7 @@ const sonsAlternativos = {
     'hurricane.mp3': ['hurricane.mp3', 'hurricane sound effect.mp3']
 };
 
+/** @param {string} arquivo */
 async function precarregarEfeito(arquivo) {
     if (efeitosEmCarga[arquivo] || urlsEfeitos[arquivo] || efeitosIndisponiveis.has(arquivo)) {
         return efeitosEmCarga[arquivo];
@@ -994,6 +1007,10 @@ window.addEventListener('load', () => {
     if (!economizaDados) precarregarTodosEfeitos();
 });
 
+/**
+ * @param {string} arquivo
+ * @param {number} volume
+ */
 function criarEfeito(arquivo, volume) {
     // Se já sabemos que o arquivo deu 404, retorna um objeto silencioso sem gerar erro no console
     if (efeitosIndisponiveis.has(arquivo)) {
@@ -1038,8 +1055,7 @@ function activateMalevolentShrine() {
 
     document.body.setAttribute('data-theme', 'dark');
     SAFE_STORAGE.setItem('theme', 'dark');
-    const themeToggleBtn = document.getElementById('theme-toggle');
-    if(themeToggleBtn) themeToggleBtn.textContent = '🌙';
+    updateThemeIcon('dark');
 
     document.body.classList.add('sukuna-domain-active');
 
@@ -1070,7 +1086,7 @@ function activateMalevolentShrine() {
         
         clearInterval(rageInterval); 
         
-        // Silencia e zera todos os 3 áudios
+        // Silencia e zera todos os áudios do efeito
         sukunaSounds.forEach(audio => {
             audio.pause();
             audio.currentTime = 0;
@@ -1093,7 +1109,7 @@ function activateMalevolentShrine() {
     sukunaSounds[0].addEventListener('playing', agendarFim, { once: true });
     setTimeout(agendarFim, 6000); // reserva, caso o áudio nunca comece
 
-    // Dá o play nos 3 áudios AGORA, ainda dentro do clique/Enter da pessoa.
+    // Dá o play nos áudios AGORA, ainda dentro do clique/Enter da pessoa.
     // (Antes o play ficava dentro de setTimeout: o celular bloqueava ou atrasava o som,
     //  e os 3 efeitos saíam fora de sincronia.)
     // O atraso de 250ms entre um e outro é feito "destampando" o som (muted),
@@ -1149,8 +1165,7 @@ function activateHollowPurple() {
     // Força tema Claro
     document.body.setAttribute('data-theme', 'light');
     SAFE_STORAGE.setItem('theme', 'light');
-    const themeToggleBtn = document.getElementById('theme-toggle');
-    if (themeToggleBtn) themeToggleBtn.textContent = '☀️';
+    updateThemeIcon('light');
 
     if (greeting) greeting.textContent = "TÉCNICA IMAGINÁRIA:";
     if (nameElement) nameElement.innerHTML = "Vazio <span>Roxo</span>";
@@ -1166,6 +1181,7 @@ function activateHollowPurple() {
     const sixEyesOverlay = document.createElement('div');
     sixEyesOverlay.className = 'six-eyes-overlay';
     
+    /** @param {string} idSuffix */
     const eyeSvg = (idSuffix) => `
         <svg class="six-eye" viewBox="0 0 200 100">
             <defs>
@@ -1553,7 +1569,7 @@ const fingerLocations = [
     
     // 5. VISÍVEL (Apenas nas páginas de Galeria): Obriga o usuário a entrar em alguma arte para achar o último dedo perto do título.
     { id: 'f_gallery', selector: '.gallery-header', style: 'bottom: 10px; right: 15%; z-index: 10; transform: rotate(-15deg);' }
-]
+];
 
 function spawnFingers() {
     fingerLocations.forEach(loc => {
@@ -1595,6 +1611,10 @@ function spawnFingers() {
     verificarBotaoArteSecreta();
 }
 
+/**
+ * @param {string} id
+ * @param {HTMLElement} element
+ */
 function collectFinger(id, element) {
     // Já foi coletado (ex.: clique duplo durante a animação)? Não conta de novo.
     if (collectedFingers.includes(id)) return;
@@ -1662,6 +1682,7 @@ function verificarBotaoArteSecreta() {
     }
 }
 
+/** @param {number} count */
 function checkRewards(count) {
     let message = `Energia Amaldiçoada absorvida! (${count}/${totalFingers} Dedos)`;
     let rewardArt = null;
@@ -1684,6 +1705,10 @@ function checkRewards(count) {
     showRewardModal(message, rewardArt);
 }
 
+/**
+ * @param {string} text
+ * @param {string} imageUrl
+ */
 function showRewardModal(text, imageUrl) {
     const existing = document.getElementById('finger-reward-modal');
     if (existing) existing.remove();
@@ -1691,6 +1716,9 @@ function showRewardModal(text, imageUrl) {
     const modal = document.createElement('div');
     modal.id = 'finger-reward-modal';
     modal.className = 'reward-modal active';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-label', 'Item Amaldiçoado');
     
     let contentHtml = `
         <div class="reward-content" style="max-width: 90vw; width: 500px; display: flex; flex-direction: column; align-items: center;">
@@ -1740,6 +1768,7 @@ function showRewardModal(text, imageUrl) {
     });
 }
 
+/** @param {HTMLElement} modal */
 function closeRewardModal(modal) {
     modal.classList.remove('active');
     setTimeout(() => modal.remove(), 300);
@@ -1756,6 +1785,7 @@ document.addEventListener('DOMContentLoaded', spawnFingers);
 
 // Cria o botão e joga ele na tela
 const scrollTopBtn = document.createElement('button');
+scrollTopBtn.type = 'button';
 scrollTopBtn.className = 'scroll-to-top';
 scrollTopBtn.setAttribute('aria-label', 'Voltar ao Topo');
 // O símbolo abaixo parece a ponta de uma lâmina/lança subindo
@@ -1851,8 +1881,9 @@ document.addEventListener('DOMContentLoaded', () => {
 // =========================================================================
 document.addEventListener('DOMContentLoaded', () => {
     // 1. Impede o atributo draggable em todas as imagens atuais e futuras
+    /** @param {Element | Document} raiz */
     function protegerImagens(raiz) {
-        if (raiz.tagName === 'IMG') raiz.setAttribute('draggable', 'false');
+        if (raiz instanceof Element && raiz.tagName === 'IMG') raiz.setAttribute('draggable', 'false');
         raiz.querySelectorAll('img').forEach(img => {
             img.setAttribute('draggable', 'false');
         });
@@ -1885,7 +1916,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }, true);
 
-    // 4. Bloqueia atalhos de teclado (PrintScreen, Ctrl+S, Ctrl+P, Ctrl+U, F12)
+    // 4. Bloqueia atalhos de teclado (PrintScreen, Ctrl+S, Ctrl+P, Ctrl+U e Ctrl+Shift+I/S/C)
     document.addEventListener('keydown', (e) => {
         const tecla = (e.key || '').toLowerCase();
 
